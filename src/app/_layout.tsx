@@ -45,6 +45,9 @@ export default function RootLayout() {
           <Stack.Screen name="veiculos/index" />
           <Stack.Screen name="veiculos/novo" />
           <Stack.Screen name="veiculos/editar/[id]" />
+          <Stack.Screen name="custos/index" />
+          <Stack.Screen name="custos/hub-importacao" />
+          <Stack.Screen name="custos/form" />
         </Stack>
       </VeiculoProvider>
     </SafeAreaProvider>

@@ -11,6 +11,7 @@ import {
   Pencil,
   Plus,
   Truck,
+  Wrench,
 } from "lucide-react-native";
 import { useState } from "react";
 import {
@@ -215,6 +216,18 @@ export default function DashboardScreen() {
                 </View>
                 <Text className="text-caption font-semibold text-text-high text-center">
                   Novo Veículo
+                </Text>
+              </Pressable>
+
+              <Pressable
+                onPress={() => router.push("/custos")}
+                className="flex-1 bg-surface border border-primary/40 rounded-md p-4 items-center"
+              >
+                <View className="w-10 h-10 rounded-full bg-primary-10 items-center justify-center mb-2">
+                  <Wrench size={20} color="#0EA5E9" />
+                </View>
+                <Text className="text-caption font-semibold text-text-high text-center">
+                  Peças & Custos
                 </Text>
               </Pressable>
 
