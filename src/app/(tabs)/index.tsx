@@ -1,41 +1,311 @@
-import { Car } from "lucide-react-native";
-import { Text, View } from "react-native";
+import { eq } from "drizzle-orm";
+import { useRouter } from "expo-router";
+import {
+  ArrowLeftRight,
+  Bike,
+  Calculator,
+  CalendarDays,
+  Car,
+  Gauge,
+  HeartPulse,
+  Pencil,
+  Plus,
+  Truck,
+} from "lucide-react-native";
+import { useState } from "react";
+import {
+  Alert,
+  Modal,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useVeiculo } from "../../contexts/VeiculoContext";
+import { db } from "../../db/client";
+import { veiculos } from "../../db/schema";
+import {
+  formatarKm,
+  formatarMoeda,
+  labelPerfilCusto,
+  labelTipoVeiculo,
+} from "../../utils/formatadores";
 
 export default function DashboardScreen() {
-  const { listaVeiculos, veiculoAtivo } = useVeiculo();
+  const router = useRouter();
+  const { listaVeiculos, veiculoAtivo, recarregarVeiculos } = useVeiculo();
+
+  // Modal rápido de atualização de hodômetro
+  const [modalKmAberto, setModalKmAberto] = useState(false);
+  const [novoKmStr, setNovoKmStr] = useState("");
+  const [salvandoKm, setSalvandoKm] = useState(false);
+
+  function abrirModalKm() {
+    if (!veiculoAtivo) return;
+    setNovoKmStr(String(veiculoAtivo.hodometroAtual));
+    setModalKmAberto(true);
+  }
+
+  async function handleSalvarKmRapido() {
+    if (!veiculoAtivo || salvandoKm) return;
+    const kmNum = parseInt(novoKmStr.replace(/\D/g, ""), 10);
+    if (isNaN(kmNum) || kmNum < 0) {
+      Alert.alert("Valor inválido", "Informe uma quilometragem válida.");
+      return;
+    }
+
+    setSalvandoKm(true);
+    try {
+      await db
+        .update(veiculos)
+        .set({ hodometroAtual: kmNum, atualizadoEm: Date.now() })
+        .where(eq(veiculos.id, veiculoAtivo.id));
+      await recarregarVeiculos();
+      setModalKmAberto(false);
+    } catch {
+      Alert.alert("Erro", "Não foi possível atualizar o hodômetro.");
+    } finally {
+      setSalvandoKm(false);
+    }
+  }
+
+  function renderIconeVeiculo(tipo: string) {
+    if (tipo === "MOTO") return <Bike size={24} color="#0EA5E9" />;
+    if (tipo === "CAMINHAO") return <Truck size={24} color="#0EA5E9" />;
+    return <Car size={24} color="#0EA5E9" />;
+  }
 
   return (
-    <SafeAreaView className="flex-1 bg-background px-4 pt-4">
-      <View className="flex-row items-center justify-between mb-6">
-        <View>
-          <Text className="text-heading-1 text-text-high">WiseKM</Text>
-          <Text className="text-caption text-text-low">
-            Gestão Financeira Veicular
-          </Text>
-        </View>
-        <View className="bg-primary-10 px-3 py-1.5 rounded-full flex-row items-center">
-          <Car size={16} color="#0EA5E9" />
-          <Text className="text-caption font-semibold text-primary ml-1.5">
-            {listaVeiculos.length} na garagem
-          </Text>
-        </View>
-      </View>
+    <SafeAreaView className="flex-1 bg-background">
+      <ScrollView
+        className="flex-1 px-4 pt-4"
+        contentContainerStyle={{ paddingBottom: 32 }}
+      >
+        {/* Top Bar */}
+        <View className="flex-row items-center justify-between mb-6">
+          <View>
+            <Text className="text-heading-1 text-text-high">WiseKM</Text>
+            <Text className="text-caption text-text-low">
+              Gestão Financeira Veicular
+            </Text>
+          </View>
 
-      <View className="bg-surface border border-border rounded-md p-6 items-center">
-        <View className="w-14 h-14 rounded-full bg-primary-10 items-center justify-center mb-3">
-          <Car size={28} color="#0EA5E9" />
+          <Pressable
+            onPress={() => router.push("/veiculos")}
+            className="bg-surface border border-border px-3.5 py-2 rounded-full flex-row items-center"
+          >
+            <ArrowLeftRight size={15} color="#0EA5E9" />
+            <Text className="text-caption font-semibold text-text-high ml-1.5">
+              Garagem ({listaVeiculos.length})
+            </Text>
+          </Pressable>
         </View>
-        <Text className="text-heading-2 text-text-high text-center mb-1">
-          {veiculoAtivo
-            ? `${veiculoAtivo.marca} ${veiculoAtivo.modelo}`
-            : "Nenhum veículo cadastrado"}
-        </Text>
-        <Text className="text-caption text-text-low text-center">
-          Base SQLite, Drizzle ORM e Design System operacionais. Pronto para a Etapa 2 (Garagem & FIPE).
-        </Text>
-      </View>
+
+        {!veiculoAtivo ? (
+          /* EMPTY STATE */
+          <View className="bg-surface border border-dashed border-border rounded-md p-8 items-center mt-2">
+            <View className="w-16 h-16 rounded-full bg-primary-10 items-center justify-center mb-4">
+              <Car size={32} color="#0EA5E9" />
+            </View>
+            <Text className="text-heading-1 text-text-high text-center mb-2">
+              Nenhum veículo na garagem
+            </Text>
+            <Text className="text-base text-text-low text-center mb-6">
+              Cadastre seu primeiro carro, moto ou caminhão via Tabela FIPE ou manualmente para calcular seus custos reais por KM.
+            </Text>
+            <Pressable
+              onPress={() => router.push("/veiculos/novo")}
+              className="bg-primary px-7 py-4 rounded-full flex-row items-center"
+            >
+              <Plus size={20} color="#FFFFFF" />
+              <Text className="text-base font-bold text-white ml-2">
+                Cadastrar meu veículo
+              </Text>
+            </Pressable>
+          </View>
+        ) : (
+          /* DASHBOARD DO VEÍCULO ATIVO */
+          <View className="gap-4">
+            {/* Card Principal do Veículo */}
+            <View className="bg-surface border border-border rounded-md p-5">
+              <View className="flex-row items-center justify-between mb-3">
+                <View className="flex-row items-center gap-2">
+                  <View className="w-10 h-10 rounded-full bg-primary-10 items-center justify-center">
+                    {renderIconeVeiculo(veiculoAtivo.tipo)}
+                  </View>
+                  <View>
+                    <Text className="text-xs font-semibold text-primary">
+                      {labelTipoVeiculo(veiculoAtivo.tipo)} •{" "}
+                      {labelPerfilCusto(veiculoAtivo.perfilCusto)}
+                    </Text>
+                    <Text className="text-xs text-text-low">
+                      FIPE: {veiculoAtivo.codigoFipe}
+                    </Text>
+                  </View>
+                </View>
+
+                <Pressable
+                  onPress={() =>
+                    router.push(`/veiculos/editar/${veiculoAtivo.id}`)
+                  }
+                  className="p-2 rounded-full bg-background border border-border"
+                >
+                  <Pencil size={16} color="#0F172A" />
+                </Pressable>
+              </View>
+
+              {veiculoAtivo.apelido ? (
+                <Text className="text-caption font-semibold text-primary mb-0.5">
+                  {veiculoAtivo.apelido}
+                </Text>
+              ) : null}
+
+              <Text className="text-heading-1 text-text-high">
+                {veiculoAtivo.marca} {veiculoAtivo.modelo}
+              </Text>
+              <Text className="text-caption text-text-low mt-0.5">
+                Ano/Modelo: {veiculoAtivo.ano}
+              </Text>
+
+              {/* Métricas do Veículo */}
+              <View className="flex-row gap-3 mt-5 pt-4 border-t border-border">
+                <Pressable
+                  onPress={abrirModalKm}
+                  className="flex-1 bg-background border border-border rounded-sm p-3"
+                >
+                  <View className="flex-row items-center justify-between">
+                    <Text className="text-xs text-text-low">Hodômetro</Text>
+                    <Gauge size={14} color="#0EA5E9" />
+                  </View>
+                  <Text className="text-heading-2 text-text-high mt-1">
+                    {formatarKm(veiculoAtivo.hodometroAtual)}
+                  </Text>
+                  <Text className="text-xs text-primary font-medium mt-0.5">
+                    Toque para atualizar
+                  </Text>
+                </Pressable>
+
+                <View className="flex-1 bg-background border border-border rounded-sm p-3">
+                  <Text className="text-xs text-text-low">Valor FIPE</Text>
+                  <Text className="text-heading-2 text-text-high mt-1">
+                    {formatarMoeda(veiculoAtivo.valorFipeAtual)}
+                  </Text>
+                  <Text className="text-xs text-text-low mt-0.5">
+                    {veiculoAtivo.kmMediaMensal
+                      ? `Média: ${formatarKm(veiculoAtivo.kmMediaMensal)}/mês`
+                      : "Média mensal não def."}
+                  </Text>
+                </View>
+              </View>
+            </View>
+
+            {/* Atalhos Rápidos */}
+            <Text className="text-caption font-semibold text-text-high mt-2">
+              Ações Rápidas
+            </Text>
+            <View className="flex-row gap-3">
+              <Pressable
+                onPress={() => router.push("/veiculos/novo")}
+                className="flex-1 bg-surface border border-border rounded-md p-4 items-center"
+              >
+                <View className="w-10 h-10 rounded-full bg-primary-10 items-center justify-center mb-2">
+                  <Plus size={20} color="#0EA5E9" />
+                </View>
+                <Text className="text-caption font-semibold text-text-high text-center">
+                  Novo Veículo
+                </Text>
+              </Pressable>
+
+              <Pressable
+                onPress={() => router.push("/(tabs)/simulador")}
+                className="flex-1 bg-surface border border-border rounded-md p-4 items-center"
+              >
+                <View className="w-10 h-10 rounded-full bg-primary-10 items-center justify-center mb-2">
+                  <Calculator size={20} color="#0EA5E9" />
+                </View>
+                <Text className="text-caption font-semibold text-text-high text-center">
+                  Simular Custos
+                </Text>
+              </Pressable>
+            </View>
+
+            <View className="flex-row gap-3">
+              <Pressable
+                onPress={() => router.push("/(tabs)/saude")}
+                className="flex-1 bg-surface border border-border rounded-md p-4 items-center"
+              >
+                <View className="w-10 h-10 rounded-full bg-success/10 items-center justify-center mb-2">
+                  <HeartPulse size={20} color="#22C55E" />
+                </View>
+                <Text className="text-caption font-semibold text-text-high text-center">
+                  Saúde & Cofrinho
+                </Text>
+              </Pressable>
+
+              <Pressable
+                onPress={() => router.push("/(tabs)/diario")}
+                className="flex-1 bg-surface border border-border rounded-md p-4 items-center"
+              >
+                <View className="w-10 h-10 rounded-full bg-warning/10 items-center justify-center mb-2">
+                  <CalendarDays size={20} color="#F59E0B" />
+                </View>
+                <Text className="text-caption font-semibold text-text-high text-center">
+                  Diário de KM
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+        )}
+      </ScrollView>
+
+      {/* Modal Atualização Rápida de Hodômetro */}
+      <Modal
+        visible={modalKmAberto}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setModalKmAberto(false)}
+      >
+        <View className="flex-1 bg-black/50 justify-center px-6">
+          <View className="bg-surface rounded-md p-6">
+            <Text className="text-heading-2 text-text-high mb-1">
+              Atualizar Hodômetro
+            </Text>
+            <Text className="text-caption text-text-low mb-4">
+              Informe a quilometragem atual exibida no painel do veículo.
+            </Text>
+
+            <TextInput
+              value={novoKmStr}
+              onChangeText={setNovoKmStr}
+              keyboardType="number-pad"
+              autoFocus
+              className="border border-border rounded-sm px-4 py-3 bg-background text-heading-2 text-text-high mb-5"
+            />
+
+            <View className="flex-row gap-3">
+              <Pressable
+                onPress={() => setModalKmAberto(false)}
+                className="flex-1 py-3 rounded-full bg-background border border-border items-center"
+              >
+                <Text className="text-caption font-semibold text-text-low">
+                  Cancelar
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={handleSalvarKmRapido}
+                disabled={salvandoKm}
+                className="flex-1 py-3 rounded-full bg-primary items-center"
+              >
+                <Text className="text-caption font-semibold text-white">
+                  {salvandoKm ? "Salvando..." : "Salvar KM"}
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }

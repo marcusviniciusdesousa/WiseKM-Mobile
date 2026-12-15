@@ -38,10 +38,13 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <VeiculoProvider>
-        <StatusBar style="dark"/>
+        <StatusBar style="dark" />
         <Stack screenOptions={{ headerShown: false }}>
           <Stack.Screen name="index" />
           <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="veiculos/index" />
+          <Stack.Screen name="veiculos/novo" />
+          <Stack.Screen name="veiculos/editar/[id]" />
         </Stack>
       </VeiculoProvider>
     </SafeAreaProvider>
