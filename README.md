@@ -157,7 +157,7 @@ wisekm-mobile/
 
 A especificação detalhada de tarefas e critérios de aceite de cada etapa está documentada em [`docs/WISEKM_MOBILE.md`](docs/WISEKM_MOBILE.md).
 
-- [ ] **Etapa 1 — Setup do Projeto, Design System & Banco Local:** Expo Router, TypeScript Strict, NativeWind v4, `expo-sqlite` + Drizzle ORM (6 tabelas) e navegação base.
+- [ X ] **Etapa 1 — Setup do Projeto, Design System & Banco Local:** Expo Router, TypeScript Strict, NativeWind v4, `expo-sqlite` + Drizzle ORM (6 tabelas) e navegação base.
 - [ ] **Etapa 2 — Garagem Multi-Veículos & Integração Tabela FIPE:** Consulta FIPE (`CARRO`, `MOTO`, `CAMINHAO`) com cache offline, fallback manual, cadastro multi-veículos e alternância no Dashboard.
 - [ ] **Etapa 3 — Catálogo Inteligente, Perfis de Custo & IA:** Catálogo mestre, templates offline por perfil de custo, auto-preenchimento com IA e formulário híbrido (`KM` + `Tempo` + busca no navegador).
 - [ ] **Etapa 4 — Motor Matemático, Simulador Multi-Período & Comparador:** Normalização diária, regra híbrida *"o que vencer primeiro"*, simulação por KM/Orçamento (dia/semana/mês), grade de **Rotina Semanal (Seg–Dom)** e comparador entre veículos.
