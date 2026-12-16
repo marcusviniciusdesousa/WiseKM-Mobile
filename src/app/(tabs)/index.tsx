@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { useFocusEffect, useRouter } from "expo-router";
+import { Href, useFocusEffect, useRouter } from "expo-router";
 import {
   AlertTriangle,
   ArrowLeftRight,
@@ -7,6 +7,8 @@ import {
   Calculator,
   CalendarDays,
   Car,
+  ChevronRight,
+  FileText,
   Gauge,
   HeartPulse,
   Pencil,
@@ -77,8 +79,6 @@ export default function DashboardScreen() {
       kmInformadoPeriodo: kmRef,
     });
   }, [custosVeiculo, veiculoAtivo]);
-  
-
 
   const resumoSaude = useMemo(() => {
     if (!veiculoAtivo) return null;
@@ -272,7 +272,8 @@ export default function DashboardScreen() {
               )}
             </View>
 
-                        {resumoSaude &&
+            {/* Banner Preventivo de Saúde */}
+            {resumoSaude &&
               resumoSaude.qtdVencidos + resumoSaude.qtdAtencao > 0 && (
                 <Pressable
                   onPress={() => router.push("/(tabs)/saude")}
@@ -302,7 +303,6 @@ export default function DashboardScreen() {
                   </View>
                 </Pressable>
               )}
-
 
             {/* Atalhos Rápidos */}
             <Text className="text-caption font-semibold text-text-high mt-2">
@@ -359,6 +359,27 @@ export default function DashboardScreen() {
                 </Text>
               </Pressable>
             </View>
+
+            {/* Acesso Direto ao Histórico Documental & Dossiê PDF */}
+            <Pressable
+              onPress={() => router.push("/manutencoes" as Href)}
+              className="bg-surface border border-border rounded-md p-4 flex-row items-center justify-between"
+            >
+              <View className="flex-row items-center flex-1 pr-2">
+                <View className="w-10 h-10 rounded-full bg-primary-10 items-center justify-center mr-3">
+                  <FileText size={20} color="#0EA5E9" />
+                </View>
+                <View className="flex-1">
+                  <Text className="text-caption font-bold text-text-high">
+                    Histórico de Manutenções & Dossiê PDF
+                  </Text>
+                  <Text className="text-xs text-text-low">
+                    Comprovantes com fotos e relatório para revenda
+                  </Text>
+                </View>
+              </View>
+              <ChevronRight size={18} color="#64748B" />
+            </Pressable>
           </View>
         )}
       </ScrollView>

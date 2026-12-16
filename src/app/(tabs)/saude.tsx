@@ -424,7 +424,12 @@ export default function SaudeScreen() {
           </View>
 
           <Pressable
-            onPress={() => abrirModalTroca(info.item)}
+            onPress={() =>
+              router.push({
+                pathname: "../manutencoes/nova",
+                params: { itemId: info.item.id },
+              })
+            }
             className="bg-primary-10 border border-primary/30 px-3.5 py-2 rounded-full flex-row items-center"
           >
             <RefreshCw size={14} color="#0EA5E9" />
