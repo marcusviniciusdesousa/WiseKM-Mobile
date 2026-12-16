@@ -163,8 +163,8 @@ A especificação detalhada de tarefas e critérios de aceite de cada etapa est�
 - [ X ] **Etapa 4 — Motor Matemático, Simulador Multi-Período & Comparador:** Normalização diária, regra híbrida *"o que vencer primeiro"*, simulação por KM/Orçamento (dia/semana/mês), grade de **Rotina Semanal (Seg–Dom)** e comparador entre veículos.
 - [ X ] **Etapa 5 — Saúde das Peças, Cofrinho de Manutenção & Notificações:** Barras de progresso de desgaste, cálculo de passivo ideal acumulado, plano de reserva (`R$/km`, `R$/dia`, `R$/semana`, `R$/mês`) e alertas locais.
 - [ X ] **Etapa 6 — Histórico de Manutenções, Fotos & Dossiê PDF:** Registro de revisões com anexo de fotos, sincronização/reset da peça monitorada, comparativo previsto vs. real e geração de **PDF para revenda**.
-- [ ] **Etapa 7 — Diário de Rodagem (Calendário), Viagem & Modo Trabalho:** Registro de KM com bloqueio de datas futuras, relatório comparativo mensal, calculadora de viagem e painel de rentabilidade para motoristas de app/entregadores.
-- [ ] **Etapa 8 — Backup/Restauração Portátil & Polimento Final:** Exportação/importação completa (SQLite + fotos), testes unitários (`Jest`) do motor matemático e refinamento de UX.
+- [ X ] **Etapa 7 — Diário de Rodagem (Calendário), Viagem & Modo Trabalho:** Registro de KM com bloqueio de datas futuras, relatório comparativo mensal, calculadora de viagem e painel de rentabilidade para motoristas de app/entregadores.
+- [ X ] **Etapa 8 — Backup/Restauração Portátil & Polimento Final:** Exportação/importação completa (SQLite + fotos), testes unitários (`Jest`) do motor matemático e refinamento de UX.
 
 ---
 

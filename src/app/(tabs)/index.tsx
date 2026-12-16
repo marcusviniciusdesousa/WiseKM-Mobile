@@ -8,6 +8,7 @@ import {
   CalendarDays,
   Car,
   ChevronRight,
+  Database,
   FileText,
   Gauge,
   HeartPulse,
@@ -135,15 +136,24 @@ export default function DashboardScreen() {
             </Text>
           </View>
 
-          <Pressable
-            onPress={() => router.push("/veiculos")}
-            className="bg-surface border border-border px-3.5 py-2 rounded-full flex-row items-center"
-          >
-            <ArrowLeftRight size={15} color="#0EA5E9" />
-            <Text className="text-caption font-semibold text-text-high ml-1.5">
-              Garagem ({listaVeiculos.length})
-            </Text>
-          </Pressable>
+          <View className="flex-row items-center gap-2">
+            <Pressable
+              onPress={() => router.push("/configuracoes/backup" as Href)}
+              className="bg-surface border border-border w-10 h-10 rounded-full items-center justify-center"
+            >
+              <Database size={16} color="#0F172A" />
+            </Pressable>
+
+            <Pressable
+              onPress={() => router.push("/veiculos")}
+              className="bg-surface border border-border px-3.5 py-2 rounded-full flex-row items-center"
+            >
+              <ArrowLeftRight size={15} color="#0EA5E9" />
+              <Text className="text-caption font-semibold text-text-high ml-1.5">
+                Garagem ({listaVeiculos.length})
+              </Text>
+            </Pressable>
+          </View>
         </View>
 
         {!veiculoAtivo ? (
