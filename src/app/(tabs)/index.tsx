@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { useFocusEffect, useRouter } from "expo-router";
 import {
+  AlertTriangle,
   ArrowLeftRight,
   Bike,
   Calculator,
@@ -26,6 +27,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useVeiculo } from "../../contexts/VeiculoContext";
 import { calcularAnaliseFinanceira } from "../../core/motorMatematico";
+import { calcularResumoSaudeVeiculo } from "../../core/saudePecas";
 import { db } from "../../db/client";
 import { ItemCusto, itensCusto, veiculos } from "../../db/schema";
 import {
@@ -74,6 +76,13 @@ export default function DashboardScreen() {
       diasPeriodo: 30,
       kmInformadoPeriodo: kmRef,
     });
+  }, [custosVeiculo, veiculoAtivo]);
+  
+
+
+  const resumoSaude = useMemo(() => {
+    if (!veiculoAtivo) return null;
+    return calcularResumoSaudeVeiculo(custosVeiculo, veiculoAtivo);
   }, [custosVeiculo, veiculoAtivo]);
 
   function abrirModalKm() {
@@ -262,6 +271,38 @@ export default function DashboardScreen() {
                 </View>
               )}
             </View>
+
+                        {resumoSaude &&
+              resumoSaude.qtdVencidos + resumoSaude.qtdAtencao > 0 && (
+                <Pressable
+                  onPress={() => router.push("/(tabs)/saude")}
+                  className={`border rounded-md p-4 flex-row items-center justify-between ${
+                    resumoSaude.qtdVencidos > 0
+                      ? "bg-danger/10 border-danger/40"
+                      : "bg-warning/10 border-warning/40"
+                  }`}
+                >
+                  <View className="flex-row items-center flex-1 pr-2">
+                    <AlertTriangle
+                      size={20}
+                      color={
+                        resumoSaude.qtdVencidos > 0 ? "#EF4444" : "#F59E0B"
+                      }
+                    />
+                    <View className="ml-3 flex-1">
+                      <Text className="text-caption font-bold text-text-high">
+                        {resumoSaude.qtdVencidos > 0
+                          ? `${resumoSaude.qtdVencidos} item(ns) vencido(s)`
+                          : `${resumoSaude.qtdAtencao} item(ns) em atenção`}
+                      </Text>
+                      <Text className="text-xs text-text-low">
+                        Saúde geral em {resumoSaude.scoreGeralPct}% • Toque para ver ou registrar troca
+                      </Text>
+                    </View>
+                  </View>
+                </Pressable>
+              )}
+
 
             {/* Atalhos Rápidos */}
             <Text className="text-caption font-semibold text-text-high mt-2">
