@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import {
   ArrowLeftRight,
   Bike,
@@ -13,7 +13,7 @@ import {
   Truck,
   Wrench,
 } from "lucide-react-native";
-import { useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import {
   Alert,
   Modal,
@@ -25,8 +25,9 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useVeiculo } from "../../contexts/VeiculoContext";
+import { calcularAnaliseFinanceira } from "../../core/motorMatematico";
 import { db } from "../../db/client";
-import { veiculos } from "../../db/schema";
+import { ItemCusto, itensCusto, veiculos } from "../../db/schema";
 import {
   formatarKm,
   formatarMoeda,
@@ -38,10 +39,42 @@ export default function DashboardScreen() {
   const router = useRouter();
   const { listaVeiculos, veiculoAtivo, recarregarVeiculos } = useVeiculo();
 
+  const [custosVeiculo, setCustosVeiculo] = useState<ItemCusto[]>([]);
+
   // Modal rápido de atualização de hodômetro
   const [modalKmAberto, setModalKmAberto] = useState(false);
   const [novoKmStr, setNovoKmStr] = useState("");
   const [salvandoKm, setSalvandoKm] = useState(false);
+
+  const carregarCustosAtivo = useCallback(async () => {
+    if (!veiculoAtivo) {
+      setCustosVeiculo([]);
+      return;
+    }
+    const lista = await db
+      .select()
+      .from(itensCusto)
+      .where(eq(itensCusto.veiculoId, veiculoAtivo.id));
+    setCustosVeiculo(lista);
+  }, [veiculoAtivo]);
+
+  useFocusEffect(
+    useCallback(() => {
+      carregarCustosAtivo();
+    }, [carregarCustosAtivo])
+  );
+
+  const resumoFinanceiro = useMemo(() => {
+    const kmRef =
+      veiculoAtivo?.kmMediaMensal && veiculoAtivo.kmMediaMensal > 0
+        ? veiculoAtivo.kmMediaMensal
+        : 1000;
+    return calcularAnaliseFinanceira({
+      custos: custosVeiculo,
+      diasPeriodo: 30,
+      kmInformadoPeriodo: kmRef,
+    });
+  }, [custosVeiculo, veiculoAtivo]);
 
   function abrirModalKm() {
     if (!veiculoAtivo) return;
@@ -105,7 +138,6 @@ export default function DashboardScreen() {
         </View>
 
         {!veiculoAtivo ? (
-          /* EMPTY STATE */
           <View className="bg-surface border border-dashed border-border rounded-md p-8 items-center mt-2">
             <View className="w-16 h-16 rounded-full bg-primary-10 items-center justify-center mb-4">
               <Car size={32} color="#0EA5E9" />
@@ -127,7 +159,6 @@ export default function DashboardScreen() {
             </Pressable>
           </View>
         ) : (
-          /* DASHBOARD DO VEÍCULO ATIVO */
           <View className="gap-4">
             {/* Card Principal do Veículo */}
             <View className="bg-surface border border-border rounded-md p-5">
@@ -196,10 +227,40 @@ export default function DashboardScreen() {
                   <Text className="text-xs text-text-low mt-0.5">
                     {veiculoAtivo.kmMediaMensal
                       ? `Média: ${formatarKm(veiculoAtivo.kmMediaMensal)}/mês`
-                      : "Média mensal não def."}
+                      : "Média: 1.000 km (padrão)"}
                   </Text>
                 </View>
               </View>
+
+              {/* Indicadores Financeiros Calculados */}
+              {custosVeiculo.length > 0 && (
+                <View className="flex-row gap-2.5 mt-3 pt-3 border-t border-border">
+                  <View className="flex-1 bg-primary-10 rounded-sm p-2.5">
+                    <Text className="text-[10px] font-bold text-primary uppercase">
+                      Custo Variável
+                    </Text>
+                    <Text className="text-base font-bold text-text-high mt-0.5">
+                      {formatarMoeda(resumoFinanceiro.custoVariavelPorKm)}/km
+                    </Text>
+                  </View>
+                  <View className="flex-1 bg-background border border-border rounded-sm p-2.5">
+                    <Text className="text-[10px] font-bold text-text-low uppercase">
+                      Fixo Mensal
+                    </Text>
+                    <Text className="text-base font-bold text-text-high mt-0.5">
+                      {formatarMoeda(resumoFinanceiro.custoFixoNoPeriodo)}
+                    </Text>
+                  </View>
+                  <View className="flex-1 bg-background border border-border rounded-sm p-2.5">
+                    <Text className="text-[10px] font-bold text-text-low uppercase">
+                      Total Estimado
+                    </Text>
+                    <Text className="text-base font-bold text-primary mt-0.5">
+                      {formatarMoeda(resumoFinanceiro.custoTotalNoPeriodo)}
+                    </Text>
+                  </View>
+                </View>
+              )}
             </View>
 
             {/* Atalhos Rápidos */}
@@ -207,18 +268,6 @@ export default function DashboardScreen() {
               Ações Rápidas
             </Text>
             <View className="flex-row gap-3">
-              <Pressable
-                onPress={() => router.push("/veiculos/novo")}
-                className="flex-1 bg-surface border border-border rounded-md p-4 items-center"
-              >
-                <View className="w-10 h-10 rounded-full bg-primary-10 items-center justify-center mb-2">
-                  <Plus size={20} color="#0EA5E9" />
-                </View>
-                <Text className="text-caption font-semibold text-text-high text-center">
-                  Novo Veículo
-                </Text>
-              </Pressable>
-
               <Pressable
                 onPress={() => router.push("/custos")}
                 className="flex-1 bg-surface border border-primary/40 rounded-md p-4 items-center"
