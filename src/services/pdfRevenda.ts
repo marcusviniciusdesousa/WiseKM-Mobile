@@ -4,9 +4,9 @@ import * as Sharing from "expo-sharing";
 import { formatarNomeCategoria } from "../core/catalogoCustos";
 import { Veiculo } from "../db/schema";
 import {
-    formatarKm,
-    formatarMoeda,
-    labelTipoVeiculo,
+  formatarKm,
+  formatarMoeda,
+  labelTipoVeiculo,
 } from "../utils/formatadores";
 import { ManutencaoDetalhada } from "./manutencaoService";
 
@@ -47,7 +47,7 @@ export async function gerarECompartilharDossiePdf(params: {
 }): Promise<void> {
   const { veiculo, listaManutencoes, scoreSaudePct } = params;
 
-  const totalInvestido = listaManutencoes.reduce(
+  const totalManutencoes = listaManutencoes.reduce(
     (acc, m) => acc + m.valorPago,
     0
   );
@@ -218,7 +218,7 @@ export async function gerarECompartilharDossiePdf(params: {
         <div class="header">
           <div>
             <div class="brand">WiseKM</div>
-            <div class="subtitle">Dossiê Histórico de Manutenção & Conservação Veicular</div>
+            <div class="subtitle">PDF de Manutenções & Histórico de Revisões</div>
           </div>
           <div style="text-align: right; font-size: 11px; color: #64748B;">
             Emitido em ${formatarDataBR(Date.now())}
@@ -227,9 +227,7 @@ export async function gerarECompartilharDossiePdf(params: {
 
         <div class="card">
           <div style="font-size: 10px; font-weight: 700; color: #0EA5E9; text-transform: uppercase;">
-            Ficha Técnica do Veículo (${escapeHtml(
-              labelTipoVeiculo(veiculo.tipo)
-            )})
+            Ficha do Veículo (${escapeHtml(labelTipoVeiculo(veiculo.tipo))})
           </div>
           <div style="font-size: 18px; font-weight: 800; margin: 4px 0;">
             ${escapeHtml(veiculo.marca)} ${escapeHtml(veiculo.modelo)}
@@ -250,8 +248,8 @@ export async function gerarECompartilharDossiePdf(params: {
 
         <div class="grid">
           <div class="kpi">
-            <div class="kpi-label">Total Investido</div>
-            <div class="kpi-val">${formatarMoeda(totalInvestido)}</div>
+            <div class="kpi-label">Total em Manutenções</div>
+            <div class="kpi-val">${formatarMoeda(totalManutencoes)}</div>
           </div>
           <div class="kpi">
             <div class="kpi-label">Serviços Registrados</div>
@@ -315,7 +313,7 @@ export async function gerarECompartilharDossiePdf(params: {
         }
 
         <div style="margin-top: 28px; padding-top: 10px; border-top: 1px solid #E2E8F0; font-size: 10px; color: #94A3B8; text-align: center;">
-          Documento gerado localmente pelo aplicativo WiseKM Mobile 2.0 • Histórico auditável pelo proprietário.
+          Documento gerado localmente pelo aplicativo WiseKM Mobile 2.1 • Histórico registrado pelo proprietário.
         </div>
       </body>
     </html>
@@ -332,7 +330,7 @@ export async function gerarECompartilharDossiePdf(params: {
     .replace(/[^a-zA-Z0-9]+/g, "_")
     .replace(/^_|_$/g, "");
 
-  const destinoPdf = `${FileSystem.cacheDirectory}Dossie_WiseKM_${
+  const destinoPdf = `${FileSystem.cacheDirectory}PDF_Manutencoes_WiseKM_${
     nomeLimpo || "Veiculo"
   }.pdf`;
 
@@ -351,8 +349,10 @@ export async function gerarECompartilharDossiePdf(params: {
   if (podeCompartilhar) {
     await Sharing.shareAsync(destinoPdf, {
       mimeType: "application/pdf",
-      dialogTitle: `Dossiê ${veiculo.marca} ${veiculo.modelo}`,
+      dialogTitle: `PDF de Manutenções - ${veiculo.marca} ${veiculo.modelo}`,
       UTI: "com.adobe.pdf",
     });
   }
 }
+
+export const gerarECompartilharPdfManutencoes = gerarECompartilharDossiePdf;

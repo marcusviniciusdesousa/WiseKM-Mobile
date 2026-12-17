@@ -1,28 +1,32 @@
 import { Tabs } from "expo-router";
 import {
-    Briefcase,
-    Calculator,
-    CalendarDays,
-    HeartPulse,
-    LayoutDashboard,
+  Briefcase,
+  Calculator,
+  CalendarDays,
+  HeartPulse,
+  LayoutDashboard,
 } from "lucide-react-native";
+import { useTheme } from "../../contexts/ThemeContext";
 
 export default function TabsLayout() {
+  const { colors } = useTheme();
+
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: "#0EA5E9",
-        tabBarInactiveTintColor: "#64748B",
+        tabBarActiveTintColor: colors.primary,
+        tabBarInactiveTintColor: colors.textLow,
         tabBarStyle: {
-          backgroundColor: "#FFFFFF",
-          borderTopColor: "#E2E8F0",
-          height: 62,
-          paddingBottom: 8,
-          paddingTop: 6,
+          backgroundColor: colors.surface,
+          borderTopColor: colors.border,
+          borderTopWidth: 1,
+          height: 68,
+          paddingBottom: 10,
+          paddingTop: 8,
         },
         tabBarLabelStyle: {
-          fontSize: 11,
+          fontSize: 12,
           fontWeight: "600",
         },
       }}
@@ -31,8 +35,8 @@ export default function TabsLayout() {
         name="index"
         options={{
           title: "Visão Geral",
-          tabBarIcon: ({ color, size }) => (
-            <LayoutDashboard color={color} size={size} />
+          tabBarIcon: ({ color }) => (
+            <LayoutDashboard color={color} size={23} />
           ),
         }}
       />
@@ -40,36 +44,28 @@ export default function TabsLayout() {
         name="saude"
         options={{
           title: "Saúde",
-          tabBarIcon: ({ color, size }) => (
-            <HeartPulse color={color} size={size} />
-          ),
+          tabBarIcon: ({ color }) => <HeartPulse color={color} size={23} />,
         }}
       />
       <Tabs.Screen
         name="simulador"
         options={{
           title: "Simulador",
-          tabBarIcon: ({ color, size }) => (
-            <Calculator color={color} size={size} />
-          ),
+          tabBarIcon: ({ color }) => <Calculator color={color} size={23} />,
         }}
       />
       <Tabs.Screen
         name="diario"
         options={{
           title: "Diário",
-          tabBarIcon: ({ color, size }) => (
-            <CalendarDays color={color} size={size} />
-          ),
+          tabBarIcon: ({ color }) => <CalendarDays color={color} size={23} />,
         }}
       />
       <Tabs.Screen
         name="trabalho"
         options={{
           title: "Trabalho",
-          tabBarIcon: ({ color, size }) => (
-            <Briefcase color={color} size={size} />
-          ),
+          tabBarIcon: ({ color }) => <Briefcase color={color} size={23} />,
         }}
       />
     </Tabs>

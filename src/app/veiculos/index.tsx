@@ -1,29 +1,36 @@
 import { eq } from "drizzle-orm";
 import { useRouter } from "expo-router";
 import {
-    ArrowLeft,
-    Bike,
-    Car,
-    CheckCircle2,
-    Pencil,
-    Plus,
-    Trash2,
-    Truck,
+  ArrowLeft,
+  Bike,
+  Car,
+  CheckCircle2,
+  Pencil,
+  Plus,
+  Trash2,
+  Truck,
 } from "lucide-react-native";
-import { Alert, Pressable, ScrollView, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useConfirm } from "../../components/ConfirmProvider";
+import { FadeInView, ScalePressable } from "../../components/Motion";
+import { useToast } from "../../components/ToastProvider";
+import { useTheme } from "../../contexts/ThemeContext";
 import { useVeiculo } from "../../contexts/VeiculoContext";
 import { db } from "../../db/client";
 import { veiculos } from "../../db/schema";
 import {
-    formatarKm,
-    formatarMoeda,
-    labelPerfilCusto,
-    labelTipoVeiculo,
+  formatarKm,
+  formatarMoeda,
+  labelPerfilCusto,
+  labelTipoVeiculo,
 } from "../../utils/formatadores";
 
 export default function GaragemScreen() {
   const router = useRouter();
+  const { colors, isDark } = useTheme();
+  const { toast } = useToast();
+  const { confirmar } = useConfirm();
   const {
     listaVeiculos,
     veiculoAtivo,
@@ -32,164 +39,344 @@ export default function GaragemScreen() {
   } = useVeiculo();
 
   function confirmarExclusao(id: string, nome: string) {
-    Alert.alert(
-      "Excluir veículo",
-      `Tem certeza que deseja excluir "${nome}"? Todas as peças, manutenções e registros de rodagem desse veículo serão removidos.`,
-      [
-        { text: "Cancelar", style: "cancel" },
-        {
-          text: "Excluir",
-          style: "destructive",
-          onPress: async () => {
-            await db.delete(veiculos).where(eq(veiculos.id, id));
-            await recarregarVeiculos();
-          },
-        },
-      ]
-    );
+    confirmar({
+      titulo: "Excluir veículo?",
+      mensagem: `Deseja remover "${nome}" da sua garagem? Esta ação não pode ser desfeita.`,
+      detalhes: [
+        "Peças e custos vinculados serão removidos",
+        "Histórico de manutenções e registros de diário serão apagados",
+      ],
+      textoConfirmar: "Excluir",
+      textoCancelar: "Cancelar",
+      variante: "danger",
+      onConfirm: async () => {
+        await db.delete(veiculos).where(eq(veiculos.id, id));
+        await recarregarVeiculos();
+        toast.sucesso("Veículo excluído", `${nome} foi removido da garagem.`);
+      },
+    });
   }
 
   function renderIconeTipo(tipo: string, ativo: boolean) {
-    const cor = ativo ? "#0EA5E9" : "#64748B";
-    if (tipo === "MOTO") return <Bike size={22} color={cor} />;
-    if (tipo === "CAMINHAO") return <Truck size={22} color={cor} />;
-    return <Car size={22} color={cor} />;
+    const cor = ativo ? colors.primary : colors.textLow;
+    if (tipo === "MOTO") return <Bike size={24} color={cor} />;
+    if (tipo === "CAMINHAO") return <Truck size={24} color={cor} />;
+    return <Car size={24} color={cor} />;
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-background">
+    <SafeAreaView
+      edges={["top", "bottom"]}
+      style={{ flex: 1, backgroundColor: colors.background }}
+    >
       {/* Header */}
-      <View className="flex-row items-center justify-between px-4 py-3 bg-surface border-b border-border">
-        <Pressable
+      <View
+        style={[
+          styles.header,
+          {
+            backgroundColor: colors.surface,
+            borderBottomColor: colors.border,
+          },
+        ]}
+      >
+        <ScalePressable
           onPress={() => router.back()}
-          className="w-10 h-10 rounded-full items-center justify-center bg-background"
+          accessibilityLabel="Voltar"
+          style={[
+            styles.headerIconBtn,
+            {
+              backgroundColor: colors.surfaceAlt,
+              borderColor: colors.border,
+            },
+          ]}
         >
-          <ArrowLeft size={20} color="#0F172A" />
-        </Pressable>
-        <Text className="text-heading-2 text-text-high">Minha Garagem</Text>
-        <Pressable
+          <ArrowLeft size={20} color={colors.textHigh} />
+        </ScalePressable>
+
+        <Text style={[styles.headerTitle, { color: colors.textHigh }]}>
+          Minha Garagem
+        </Text>
+
+        <ScalePressable
           onPress={() => router.push("/veiculos/novo")}
-          className="w-10 h-10 rounded-full items-center justify-center bg-primary"
+          accessibilityLabel="Novo veículo"
+          style={[styles.addBtn, { backgroundColor: colors.primary }]}
         >
-          <Plus size={20} color="#FFFFFF" />
-        </Pressable>
+          <Plus size={20} color={isDark ? "#090D16" : "#FFFFFF"} />
+        </ScalePressable>
       </View>
 
       <ScrollView
-        className="flex-1 px-4 pt-4"
-        contentContainerStyle={{ paddingBottom: 40 }}
+        style={{ flex: 1 }}
+        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 40 }}
+        showsVerticalScrollIndicator={false}
       >
-        <Text className="text-caption text-text-low mb-4">
-          Toque em um veículo para ativá-lo no painel principal ({listaVeiculos.length}{" "}
+        <Text style={[styles.intro, { color: colors.textLow }]}>
+          Toque em um veículo para ativá-lo no painel principal (
+          {listaVeiculos.length}{" "}
           {listaVeiculos.length === 1 ? "cadastrado" : "cadastrados"}).
         </Text>
 
         {listaVeiculos.length === 0 ? (
-          <View className="bg-surface border border-dashed border-border rounded-md p-8 items-center mt-4">
-            <Car size={36} color="#0EA5E9" />
-            <Text className="text-heading-2 text-text-high mt-3 text-center">
-              Garagem vazia
-            </Text>
-            <Text className="text-caption text-text-low text-center mt-1 mb-5">
-              Adicione seu primeiro carro, moto ou caminhão para começar.
-            </Text>
-            <Pressable
-              onPress={() => router.push("/veiculos/novo")}
-              className="bg-primary px-6 py-3.5 rounded-full"
+          <FadeInView delay={60}>
+            <View
+              style={[
+                styles.emptyCard,
+                {
+                  backgroundColor: colors.surface,
+                  borderColor: colors.border,
+                },
+              ]}
             >
-              <Text className="text-base font-semibold text-white">
-                Cadastrar Veículo
+              <Car size={38} color={colors.primary} />
+              <Text style={[styles.emptyTitle, { color: colors.textHigh }]}>
+                Garagem vazia
               </Text>
-            </Pressable>
-          </View>
-        ) : (
-          <View className="gap-3">
-            {listaVeiculos.map((v) => {
-              const ativo = veiculoAtivo?.id === v.id;
-              return (
-                <Pressable
-                  key={v.id}
-                  onPress={() => {
-                    selecionarVeiculo(v.id);
-                    router.back();
+              <Text style={[styles.emptySub, { color: colors.textLow }]}>
+                Adicione seu primeiro carro, moto ou caminhão para começar.
+              </Text>
+              <ScalePressable
+                onPress={() => router.push("/veiculos/novo")}
+                style={[styles.emptyBtn, { backgroundColor: colors.primary }]}
+              >
+                <Text
+                  style={{
+                    fontSize: 15,
+                    fontWeight: "700",
+                    color: isDark ? "#090D16" : "#FFFFFF",
                   }}
-                  className={`bg-surface rounded-md p-4 border ${
-                    ativo ? "border-primary border-2" : "border-border"
-                  }`}
                 >
-                  <View className="flex-row items-start justify-between">
-                    <View className="flex-row items-center flex-1 pr-2">
+                  Cadastrar Veículo
+                </Text>
+              </ScalePressable>
+            </View>
+          </FadeInView>
+        ) : (
+          <View style={{ gap: 14 }}>
+            {listaVeiculos.map((v, idx) => {
+              const ativo = veiculoAtivo?.id === v.id;
+              const mediaMensal =
+                v.kmMediaMensal && v.kmMediaMensal > 0
+                  ? `${formatarKm(v.kmMediaMensal)}`
+                  : "1.000 km";
+
+              return (
+                <FadeInView key={v.id} delay={40 + idx * 55}>
+                  <ScalePressable
+                    scaleTo={0.985}
+                    onPress={() => {
+                      selecionarVeiculo(v.id);
+                      toast.info(
+                        "Veículo ativo alterado",
+                        `${v.marca} ${v.modelo}`
+                      );
+                      router.back();
+                    }}
+                    style={[
+                      styles.card,
+                      {
+                        backgroundColor: colors.surface,
+                        borderColor: ativo ? colors.primary : colors.border,
+                        borderWidth: ativo ? 2 : 1,
+                      },
+                    ]}
+                  >
+                    <View style={styles.cardTop}>
                       <View
-                        className={`w-11 h-11 rounded-full items-center justify-center ${
-                          ativo ? "bg-primary-10" : "bg-background"
-                        }`}
+                        style={{
+                          flexDirection: "row",
+                          alignItems: "center",
+                          flex: 1,
+                          paddingRight: 10,
+                        }}
                       >
-                        {renderIconeTipo(v.tipo, ativo)}
-                      </View>
-                      <View className="ml-3 flex-1">
-                        <View className="flex-row items-center gap-2">
-                          <Text className="text-xs font-semibold text-primary">
+                        <View
+                          style={[
+                            styles.avatar,
+                            {
+                              backgroundColor: ativo
+                                ? colors.primarySoft
+                                : colors.surfaceAlt,
+                            },
+                          ]}
+                        >
+                          {renderIconeTipo(v.tipo, ativo)}
+                        </View>
+                        <View style={{ flex: 1 }}>
+                          <Text
+                            style={[
+                              styles.tipoLabel,
+                              { color: colors.primary },
+                            ]}
+                          >
                             {labelTipoVeiculo(v.tipo)} •{" "}
                             {labelPerfilCusto(v.perfilCusto)}
                           </Text>
+                          <Text
+                            numberOfLines={1}
+                            style={[styles.nome, { color: colors.textHigh }]}
+                          >
+                            {v.apelido
+                              ? `${v.apelido} (${v.modelo})`
+                              : `${v.marca} ${v.modelo}`}
+                          </Text>
+                          <Text style={[styles.sub, { color: colors.textLow }]}>
+                            {v.marca} • Ano {v.ano}
+                          </Text>
                         </View>
-                        <Text
-                          numberOfLines={1}
-                          className="text-heading-2 text-text-high mt-0.5"
-                        >
-                          {v.apelido ? `${v.apelido} (${v.modelo})` : `${v.marca} ${v.modelo}`}
-                        </Text>
-                        <Text className="text-xs text-text-low mt-0.5">
-                          {v.marca} • {v.ano}
-                        </Text>
                       </View>
+
+                      {ativo && (
+                        <View
+                          style={[
+                            styles.ativoPill,
+                            { backgroundColor: colors.primarySoft },
+                          ]}
+                        >
+                          <CheckCircle2 size={14} color={colors.primary} />
+                          <Text
+                            style={[
+                              styles.ativoText,
+                              { color: colors.primary },
+                            ]}
+                          >
+                            Ativo
+                          </Text>
+                        </View>
+                      )}
                     </View>
 
-                    {ativo && (
-                      <View className="flex-row items-center bg-primary-10 px-2.5 py-1 rounded-full">
-                        <CheckCircle2 size={14} color="#0EA5E9" />
-                        <Text className="text-xs font-semibold text-primary ml-1">
-                          Ativo
+                    <View
+                      style={[
+                        styles.metricsRow,
+                        { borderTopColor: colors.border },
+                      ]}
+                    >
+                      <View
+                        style={[
+                          styles.metricTile,
+                          { backgroundColor: colors.surfaceAlt },
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.metricLabel,
+                            { color: colors.textLow },
+                          ]}
+                        >
+                          Hodômetro
                         </Text>
-                      </View>
-                    )}
-                  </View>
-
-                  {/* Métricas + Ações */}
-                  <View className="flex-row items-center justify-between mt-4 pt-3 border-t border-border">
-                    <View className="flex-row gap-4">
-                      <View>
-                        <Text className="text-xs text-text-low">Hodômetro</Text>
-                        <Text className="text-caption font-semibold text-text-high">
+                        <Text
+                          style={[
+                            styles.metricValue,
+                            { color: colors.textHigh },
+                          ]}
+                        >
                           {formatarKm(v.hodometroAtual)}
                         </Text>
                       </View>
-                      <View>
-                        <Text className="text-xs text-text-low">Valor FIPE</Text>
-                        <Text className="text-caption font-semibold text-text-high">
+
+                      <View
+                        style={[
+                          styles.metricTile,
+                          { backgroundColor: colors.surfaceAlt },
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.metricLabel,
+                            { color: colors.textLow },
+                          ]}
+                        >
+                          Média/mês
+                        </Text>
+                        <Text
+                          style={[
+                            styles.metricValue,
+                            { color: colors.primary },
+                          ]}
+                        >
+                          {mediaMensal}
+                        </Text>
+                      </View>
+
+                      <View
+                        style={[
+                          styles.metricTile,
+                          { backgroundColor: colors.surfaceAlt },
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.metricLabel,
+                            { color: colors.textLow },
+                          ]}
+                        >
+                          FIPE
+                        </Text>
+                        <Text
+                          style={[
+                            styles.metricValue,
+                            { color: colors.textHigh },
+                          ]}
+                          numberOfLines={1}
+                        >
                           {formatarMoeda(v.valorFipeAtual)}
                         </Text>
                       </View>
                     </View>
 
-                    <View className="flex-row gap-2">
-                      <Pressable
+                    <View
+                      style={[
+                        styles.actionsRow,
+                        { borderTopColor: colors.border },
+                      ]}
+                    >
+                      <ScalePressable
+                        hitSlop={6}
                         onPress={() => router.push(`/veiculos/editar/${v.id}`)}
-                        className="p-2 rounded-sm bg-background border border-border"
+                        style={[
+                          styles.actionBtn,
+                          {
+                            backgroundColor: colors.surfaceAlt,
+                            borderColor: colors.border,
+                          },
+                        ]}
                       >
-                        <Pencil size={16} color="#0F172A" />
-                      </Pressable>
-                      <Pressable
+                        <Pencil size={15} color={colors.textHigh} />
+                        <Text
+                          style={[
+                            styles.actionText,
+                            { color: colors.textHigh },
+                          ]}
+                        >
+                          Editar
+                        </Text>
+                      </ScalePressable>
+
+                      <ScalePressable
+                        hitSlop={6}
                         onPress={() =>
                           confirmarExclusao(v.id, `${v.marca} ${v.modelo}`)
                         }
-                        className="p-2 rounded-sm bg-danger/10 border border-danger/20"
+                        style={[
+                          styles.actionBtn,
+                          {
+                            backgroundColor: colors.dangerSoft,
+                            borderColor: colors.danger,
+                          },
+                        ]}
                       >
-                        <Trash2 size={16} color="#EF4444" />
-                      </Pressable>
+                        <Trash2 size={15} color={colors.danger} />
+                        <Text
+                          style={[styles.actionText, { color: colors.danger }]}
+                        >
+                          Excluir
+                        </Text>
+                      </ScalePressable>
                     </View>
-                  </View>
-                </Pressable>
+                  </ScalePressable>
+                </FadeInView>
               );
             })}
           </View>
@@ -198,3 +385,147 @@ export default function GaragemScreen() {
     </SafeAreaView>
   );
 }
+
+const styles = StyleSheet.create({
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+  },
+  headerIconBtn: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  headerTitle: {
+    fontSize: 18,
+    fontWeight: "700",
+  },
+  addBtn: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  intro: {
+    fontSize: 14,
+    lineHeight: 20,
+    marginBottom: 14,
+  },
+  emptyCard: {
+    borderRadius: 22,
+    borderWidth: 1,
+    borderStyle: "dashed",
+    padding: 32,
+    alignItems: "center",
+    marginTop: 12,
+  },
+  emptyTitle: {
+    fontSize: 19,
+    fontWeight: "700",
+    marginTop: 12,
+  },
+  emptySub: {
+    fontSize: 14,
+    textAlign: "center",
+    marginTop: 6,
+    marginBottom: 20,
+  },
+  emptyBtn: {
+    paddingHorizontal: 24,
+    paddingVertical: 13,
+    borderRadius: 999,
+  },
+  card: {
+    borderRadius: 20,
+    padding: 16,
+  },
+  cardTop: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+  },
+  avatar: {
+    width: 48,
+    height: 48,
+    borderRadius: 15,
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: 12,
+  },
+  tipoLabel: {
+    fontSize: 11.5,
+    fontWeight: "700",
+  },
+  nome: {
+    fontSize: 17.5,
+    fontWeight: "800",
+    marginTop: 2,
+  },
+  sub: {
+    fontSize: 13,
+    marginTop: 2,
+  },
+  ativoPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+    gap: 5,
+  },
+  ativoText: {
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  metricsRow: {
+    flexDirection: "row",
+    gap: 8,
+    marginTop: 14,
+    paddingTop: 14,
+    borderTopWidth: 1,
+  },
+  metricTile: {
+    flex: 1,
+    borderRadius: 12,
+    padding: 10,
+  },
+  metricLabel: {
+    fontSize: 11.5,
+    fontWeight: "600",
+  },
+  metricValue: {
+    fontSize: 13.5,
+    fontWeight: "700",
+    marginTop: 2,
+    fontVariant: ["tabular-nums"],
+  },
+  actionsRow: {
+    flexDirection: "row",
+    justifyContent: "flex-end",
+    gap: 10,
+    marginTop: 12,
+    paddingTop: 12,
+    borderTopWidth: 1,
+  },
+  actionBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 10,
+    borderWidth: 1,
+    gap: 6,
+  },
+  actionText: {
+    fontSize: 13,
+    fontWeight: "700",
+  },
+});

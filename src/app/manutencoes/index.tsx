@@ -1,35 +1,39 @@
 import { eq } from "drizzle-orm";
 import { Href, useFocusEffect, useRouter } from "expo-router";
 import {
-    ArrowLeft,
-    FileText,
-    MapPin,
-    Plus,
-    Trash2,
-    Wrench,
-    X,
+  ArrowLeft,
+  FileText,
+  MapPin,
+  Plus,
+  Trash2,
+  Wrench,
+  X,
 } from "lucide-react-native";
 import { useCallback, useMemo, useState } from "react";
 import {
-    ActivityIndicator,
-    Alert,
-    Image,
-    Modal,
-    Pressable,
-    ScrollView,
-    Text,
-    View,
+  ActivityIndicator,
+  Image,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useConfirm } from "../../components/ConfirmProvider";
+import { FadeInView, ScalePressable } from "../../components/Motion";
+import { useToast } from "../../components/ToastProvider";
+import { useTheme } from "../../contexts/ThemeContext";
 import { useVeiculo } from "../../contexts/VeiculoContext";
 import { formatarNomeCategoria } from "../../core/catalogoCustos";
 import { calcularResumoSaudeVeiculo } from "../../core/saudePecas";
 import { db } from "../../db/client";
 import { itensCusto } from "../../db/schema";
 import {
-    excluirManutencao,
-    listarManutencoesVeiculo,
-    ManutencaoDetalhada,
+  excluirManutencao,
+  listarManutencoesVeiculo,
+  ManutencaoDetalhada,
 } from "../../services/manutencaoService";
 import { gerarECompartilharDossiePdf } from "../../services/pdfRevenda";
 import { formatarKm, formatarMoeda } from "../../utils/formatadores";
@@ -44,6 +48,9 @@ function formatarDataBR(ts: number): string {
 
 export default function ManutencoesHistoricoScreen() {
   const router = useRouter();
+  const { colors, isDark } = useTheme();
+  const { toast } = useToast();
+  const { confirmar } = useConfirm();
   const { veiculoAtivo } = useVeiculo();
 
   const [lista, setLista] = useState<ManutencaoDetalhada[]>([]);
@@ -77,7 +84,7 @@ export default function ManutencoesHistoricoScreen() {
   );
 
   const resumoFinanceiro = useMemo(() => {
-    const totalInvestido = lista.reduce((acc, m) => acc + m.valorPago, 0);
+    const totalManutencoes = lista.reduce((acc, m) => acc + m.valorPago, 0);
     let somaPrevisto = 0;
     let somaRealComPrevisao = 0;
 
@@ -89,7 +96,7 @@ export default function ManutencoesHistoricoScreen() {
     });
 
     return {
-      totalInvestido,
+      totalManutencoes,
       somaPrevisto,
       diferenca: somaPrevisto - somaRealComPrevisao,
     };
@@ -106,9 +113,9 @@ export default function ManutencoesHistoricoScreen() {
       });
     } catch (err) {
       console.error("Erro ao gerar PDF:", err);
-      Alert.alert(
+      toast.erro(
         "Erro ao gerar PDF",
-        "Não foi possível montar o arquivo PDF neste dispositivo."
+        "Não foi possível montar o PDF de manutenções neste dispositivo."
       );
     } finally {
       setGerandoPdf(false);
@@ -116,95 +123,156 @@ export default function ManutencoesHistoricoScreen() {
   }
 
   function confirmarExclusao(reg: ManutencaoDetalhada) {
-    Alert.alert(
-      "Excluir manutenção",
-      `Deseja remover "${reg.titulo}" (${formatarMoeda(
+    confirmar({
+      titulo: "Excluir manutenção?",
+      mensagem: `Deseja remover "${reg.titulo}" (${formatarMoeda(
         reg.valorPago
       )}) do histórico?`,
-      [
-        { text: "Cancelar", style: "cancel" },
-        {
-          text: "Excluir",
-          style: "destructive",
-          onPress: async () => {
-            await excluirManutencao(reg);
-            carregar();
-          },
-        },
-      ]
-    );
+      textoConfirmar: "Excluir",
+      textoCancelar: "Cancelar",
+      variante: "danger",
+      onConfirm: async () => {
+        await excluirManutencao(reg);
+        await carregar();
+        toast.sucesso(
+          "Registro removido",
+          "Manutenção excluída do histórico."
+        );
+      },
+    });
   }
 
   if (!veiculoAtivo) {
     return (
-      <SafeAreaView className="flex-1 bg-background items-center justify-center p-6">
-        <Text className="text-heading-2 text-text-high">
+      <SafeAreaView
+        edges={["top", "bottom"]}
+        style={{
+          flex: 1,
+          backgroundColor: colors.background,
+          alignItems: "center",
+          justifyContent: "center",
+          padding: 24,
+        }}
+      >
+        <Text
+          style={{ fontSize: 18, fontWeight: "700", color: colors.textHigh }}
+        >
           Nenhum veículo selecionado
         </Text>
-        <Pressable
+        <ScalePressable
           onPress={() => router.back()}
-          className="mt-4 px-5 py-2.5 rounded-full bg-primary"
+          style={[
+            styles.emptyBtn,
+            { backgroundColor: colors.primary, marginTop: 16 },
+          ]}
         >
-          <Text className="text-caption font-semibold text-white">Voltar</Text>
-        </Pressable>
+          <Text
+            style={{
+              fontWeight: "700",
+              color: isDark ? "#090D16" : "#FFFFFF",
+            }}
+          >
+            Voltar
+          </Text>
+        </ScalePressable>
       </SafeAreaView>
     );
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-background">
-      {/* Header */}
-      <View className="flex-row items-center justify-between px-4 py-3 bg-surface border-b border-border">
-        <Pressable
+    <SafeAreaView
+      edges={["top", "bottom"]}
+      style={{ flex: 1, backgroundColor: colors.background }}
+    >
+      <View
+        style={[
+          styles.header,
+          {
+            backgroundColor: colors.surface,
+            borderBottomColor: colors.border,
+          },
+        ]}
+      >
+        <ScalePressable
           onPress={() => router.back()}
-          className="w-10 h-10 rounded-full items-center justify-center bg-background"
+          accessibilityLabel="Voltar"
+          style={[
+            styles.headerIconBtn,
+            {
+              backgroundColor: colors.surfaceAlt,
+              borderColor: colors.border,
+            },
+          ]}
         >
-          <ArrowLeft size={20} color="#0F172A" />
-        </Pressable>
-        <View className="items-center">
-          <Text className="text-heading-2 text-text-high">
-            Histórico & Dossiê
+          <ArrowLeft size={20} color={colors.textHigh} />
+        </ScalePressable>
+        <View style={{ alignItems: "center" }}>
+          <Text style={[styles.headerTitle, { color: colors.textHigh }]}>
+            Histórico de Manutenções
           </Text>
-          <Text className="text-xs text-text-low">{veiculoAtivo.modelo}</Text>
+          <Text style={[styles.headerSub, { color: colors.textLow }]}>
+            {veiculoAtivo.modelo}
+          </Text>
         </View>
-        <Pressable
+        <ScalePressable
           onPress={() => router.push("/manutencoes/nova" as Href)}
-          className="w-10 h-10 rounded-full items-center justify-center bg-primary"
+          accessibilityLabel="Nova manutenção"
+          style={[styles.addBtn, { backgroundColor: colors.primary }]}
         >
-          <Plus size={20} color="#FFFFFF" />
-        </Pressable>
+          <Plus size={20} color={isDark ? "#090D16" : "#FFFFFF"} />
+        </ScalePressable>
       </View>
 
       <ScrollView
-        className="flex-1 px-4 pt-4"
-        contentContainerStyle={{ paddingBottom: 40 }}
+        style={{ flex: 1 }}
+        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 40 }}
+        showsVerticalScrollIndicator={false}
       >
-        {/* KPIs de Investimento & Comparativo */}
-        <View className="flex-row gap-3 mb-3">
-          <View className="flex-1 bg-surface border border-border rounded-md p-4">
-            <Text className="text-[11px] font-bold text-text-low uppercase">
-              Total Investido
+        <FadeInView delay={30} style={styles.kpiRow}>
+          <View
+            style={[
+              styles.kpiCard,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.border,
+              },
+            ]}
+          >
+            <Text style={[styles.kpiLabel, { color: colors.textLow }]}>
+              Total em Manutenções
             </Text>
-            <Text className="text-heading-2 text-text-high mt-1">
-              {formatarMoeda(resumoFinanceiro.totalInvestido)}
+            <Text style={[styles.kpiVal, { color: colors.textHigh }]}>
+              {formatarMoeda(resumoFinanceiro.totalManutencoes)}
             </Text>
-            <Text className="text-[11px] text-text-low mt-0.5">
+            <Text style={[styles.kpiSub, { color: colors.textLow }]}>
               {lista.length} {lista.length === 1 ? "serviço" : "serviços"}
             </Text>
           </View>
 
-          <View className="flex-1 bg-surface border border-border rounded-md p-4">
-            <Text className="text-[11px] font-bold text-text-low uppercase">
+          <View
+            style={[
+              styles.kpiCard,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.border,
+              },
+            ]}
+          >
+            <Text style={[styles.kpiLabel, { color: colors.textLow }]}>
               Previsto vs. Real
             </Text>
             <Text
-              className={`text-heading-2 mt-1 ${
-                resumoFinanceiro.somaPrevisto === 0
-                  ? "text-text-high"
-                  : resumoFinanceiro.diferenca >= 0
-                  ? "text-success"
-                  : "text-danger"
-              }`}
+              style={[
+                styles.kpiVal,
+                {
+                  color:
+                    resumoFinanceiro.somaPrevisto === 0
+                      ? colors.textHigh
+                      : resumoFinanceiro.diferenca >= 0
+                      ? colors.success
+                      : colors.danger,
+                },
+              ]}
             >
               {resumoFinanceiro.somaPrevisto === 0
                 ? "—"
@@ -212,171 +280,261 @@ export default function ManutencoesHistoricoScreen() {
                     resumoFinanceiro.diferenca >= 0 ? "Economia " : "+"
                   }${formatarMoeda(Math.abs(resumoFinanceiro.diferenca))}`}
             </Text>
-            <Text className="text-[11px] text-text-low mt-0.5">
+            <Text style={[styles.kpiSub, { color: colors.textLow }]}>
               Nos itens monitorados
             </Text>
           </View>
-        </View>
+        </FadeInView>
 
-        {/* Botão Exportar Dossiê PDF para Revenda */}
-        <Pressable
-          onPress={handleExportarPdf}
-          disabled={gerandoPdf}
-          className="bg-text-high py-3.5 px-5 rounded-full flex-row items-center justify-center mb-5"
-        >
-          {gerandoPdf ? (
-            <ActivityIndicator size="small" color="#FFFFFF" />
-          ) : (
-            <FileText size={18} color="#FFFFFF" />
-          )}
-          <Text className="text-caption font-bold text-white ml-2">
-            {gerandoPdf
-              ? "Gerando Dossiê PDF..."
-              : "Exportar Dossiê PDF para Revenda"}
-          </Text>
-        </Pressable>
-
-        {/* Lista Cronológica */}
-        {lista.length === 0 ? (
-          <View className="bg-surface border border-dashed border-border rounded-md p-8 items-center">
-            <Wrench size={32} color="#0EA5E9" />
-            <Text className="text-heading-2 text-text-high text-center mt-3">
-              Nenhuma manutenção documentada
-            </Text>
-            <Text className="text-caption text-text-low text-center mt-1 mb-6">
-              Registre revisões, trocas de peças e anexe fotos de notas fiscais para comprovar a procedência do veículo na revenda.
-            </Text>
-            <Pressable
-              onPress={() => router.push("/manutencoes/nova" as Href)}
-              className="bg-primary px-6 py-3.5 rounded-full flex-row items-center"
+        <FadeInView delay={70}>
+          <ScalePressable
+            onPress={handleExportarPdf}
+            disabled={gerandoPdf}
+            style={[
+              styles.pdfBtn,
+              {
+                backgroundColor: colors.primary,
+                opacity: gerandoPdf ? 0.75 : 1,
+              },
+            ]}
+          >
+            {gerandoPdf ? (
+              <ActivityIndicator
+                size="small"
+                color={isDark ? "#090D16" : "#FFFFFF"}
+              />
+            ) : (
+              <FileText size={18} color={isDark ? "#090D16" : "#FFFFFF"} />
+            )}
+            <Text
+              style={[
+                styles.pdfBtnText,
+                { color: isDark ? "#090D16" : "#FFFFFF" },
+              ]}
             >
-              <Plus size={18} color="#FFFFFF" />
-              <Text className="text-base font-bold text-white ml-1.5">
-                Registrar Primeira Manutenção
+              {gerandoPdf
+                ? "Gerando PDF de Manutenções..."
+                : "Exportar PDF de Manutenções"}
+            </Text>
+          </ScalePressable>
+        </FadeInView>
+
+        {lista.length === 0 ? (
+          <FadeInView delay={110}>
+            <View
+              style={[
+                styles.emptyCard,
+                {
+                  backgroundColor: colors.surface,
+                  borderColor: colors.border,
+                },
+              ]}
+            >
+              <Wrench size={34} color={colors.primary} />
+              <Text style={[styles.emptyTitle, { color: colors.textHigh }]}>
+                Nenhuma manutenção registrada
               </Text>
-            </Pressable>
-          </View>
+              <Text style={[styles.emptySub, { color: colors.textLow }]}>
+                Registre revisões, trocas de peças e anexe fotos de notas fiscais para gerar seu PDF de manutenções a qualquer momento.
+              </Text>
+              <ScalePressable
+                onPress={() => router.push("/manutencoes/nova" as Href)}
+                style={[styles.emptyBtn, { backgroundColor: colors.primary }]}
+              >
+                <Plus size={18} color={isDark ? "#090D16" : "#FFFFFF"} />
+                <Text
+                  style={{
+                    fontSize: 15,
+                    fontWeight: "700",
+                    color: isDark ? "#090D16" : "#FFFFFF",
+                  }}
+                >
+                  Registrar Primeira Manutenção
+                </Text>
+              </ScalePressable>
+            </View>
+          </FadeInView>
         ) : (
-          <View className="gap-3">
-            {lista.map((reg) => {
+          <View style={{ gap: 12 }}>
+            {lista.map((reg, idx) => {
               const diffItem =
                 reg.valorPrevistoEpoca !== null
                   ? reg.valorPrevistoEpoca - reg.valorPago
                   : null;
 
               return (
-                <View
-                  key={reg.id}
-                  className="bg-surface border border-border rounded-md p-4"
-                >
-                  <View className="flex-row items-start justify-between">
-                    <View className="flex-1 pr-2">
-                      <Text className="text-[11px] font-semibold text-primary">
-                        {formatarDataBR(reg.dataManutencao)} •{" "}
-                        {formatarKm(reg.hodometroNaTroca)} •{" "}
-                        {formatarNomeCategoria(reg.categoria)}
-                      </Text>
-
-                      <Text className="text-base font-bold text-text-high mt-0.5">
-                        {reg.titulo}
-                      </Text>
-
-                      {reg.localOficina ? (
-                        <View className="flex-row items-center mt-1">
-                          <MapPin size={12} color="#64748B" />
-                          <Text className="text-xs text-text-low ml-1">
-                            {reg.localOficina}
-                          </Text>
-                        </View>
-                      ) : null}
-                    </View>
-
-                    <View className="items-end">
-                      <Text className="text-heading-2 text-text-high">
-                        {formatarMoeda(reg.valorPago)}
-                      </Text>
-
-                      {diffItem !== null && diffItem !== 0 && (
+                <FadeInView key={reg.id} delay={90 + idx * 45}>
+                  <View
+                    style={[
+                      styles.card,
+                      {
+                        backgroundColor: colors.surface,
+                        borderColor: colors.border,
+                      },
+                    ]}
+                  >
+                    <View
+                      style={{
+                        flexDirection: "row",
+                        alignItems: "flex-start",
+                        justifyContent: "space-between",
+                      }}
+                    >
+                      <View style={{ flex: 1, paddingRight: 10 }}>
                         <Text
-                          className={`text-[10px] font-bold mt-0.5 ${
-                            diffItem > 0 ? "text-success" : "text-danger"
-                          }`}
+                          style={[styles.meta, { color: colors.primary }]}
                         >
-                          {diffItem > 0
-                            ? `-${formatarMoeda(diffItem)} vs previsto`
-                            : `+${formatarMoeda(Math.abs(diffItem))} vs previsto`}
+                          {formatarDataBR(reg.dataManutencao)} •{" "}
+                          {formatarKm(reg.hodometroNaTroca)} •{" "}
+                          {formatarNomeCategoria(reg.categoria)}
                         </Text>
-                      )}
+                        <Text
+                          style={[styles.titulo, { color: colors.textHigh }]}
+                        >
+                          {reg.titulo}
+                        </Text>
+                        {reg.localOficina ? (
+                          <View
+                            style={{
+                              flexDirection: "row",
+                              alignItems: "center",
+                              marginTop: 4,
+                              gap: 4,
+                            }}
+                          >
+                            <MapPin size={13} color={colors.textLow} />
+                            <Text
+                              style={[
+                                styles.oficina,
+                                { color: colors.textLow },
+                              ]}
+                            >
+                              {reg.localOficina}
+                            </Text>
+                          </View>
+                        ) : null}
+                      </View>
+
+                      <View style={{ alignItems: "flex-end" }}>
+                        <Text
+                          style={[styles.valor, { color: colors.textHigh }]}
+                        >
+                          {formatarMoeda(reg.valorPago)}
+                        </Text>
+                        {diffItem !== null && diffItem !== 0 && (
+                          <Text
+                            style={{
+                              fontSize: 11.5,
+                              fontWeight: "700",
+                              marginTop: 2,
+                              color:
+                                diffItem > 0 ? colors.success : colors.danger,
+                            }}
+                          >
+                            {diffItem > 0
+                              ? `-${formatarMoeda(diffItem)} vs previsto`
+                              : `+${formatarMoeda(
+                                  Math.abs(diffItem)
+                                )} vs previsto`}
+                          </Text>
+                        )}
+                      </View>
+                    </View>
+
+                    {reg.observacoes ? (
+                      <Text
+                        style={[
+                          styles.obs,
+                          {
+                            color: colors.textHigh,
+                            backgroundColor: colors.surfaceAlt,
+                          },
+                        ]}
+                      >
+                        "{reg.observacoes}"
+                      </Text>
+                    ) : null}
+
+                    {reg.fotosUris.length > 0 && (
+                      <ScrollView
+                        horizontal
+                        showsHorizontalScrollIndicator={false}
+                        style={{ marginTop: 12 }}
+                      >
+                        <View style={{ flexDirection: "row", gap: 8 }}>
+                          {reg.fotosUris.map((uri, i) => (
+                            <Pressable
+                              key={`${uri}-${i}`}
+                              onPress={() => setFotoAmpliadaUri(uri)}
+                            >
+                              <Image
+                                source={{ uri }}
+                                style={[
+                                  styles.thumb,
+                                  {
+                                    backgroundColor: colors.surfaceAlt,
+                                    borderColor: colors.border,
+                                  },
+                                ]}
+                              />
+                            </Pressable>
+                          ))}
+                        </View>
+                      </ScrollView>
+                    )}
+
+                    <View
+                      style={[
+                        styles.footer,
+                        { borderTopColor: colors.border },
+                      ]}
+                    >
+                      <ScalePressable
+                        onPress={() => confirmarExclusao(reg)}
+                        style={[
+                          styles.delBtn,
+                          { backgroundColor: colors.dangerSoft },
+                        ]}
+                      >
+                        <Trash2 size={14} color={colors.danger} />
+                        <Text
+                          style={{
+                            fontSize: 12.5,
+                            fontWeight: "700",
+                            color: colors.danger,
+                          }}
+                        >
+                          Excluir
+                        </Text>
+                      </ScalePressable>
                     </View>
                   </View>
-
-                  {reg.observacoes ? (
-                    <Text className="text-xs text-text-high italic mt-2 bg-background p-2.5 rounded-sm">
-                      "{reg.observacoes}"
-                    </Text>
-                  ) : null}
-
-                  {/* Miniaturas das Fotos Anexadas */}
-                  {reg.fotosUris.length > 0 && (
-                    <ScrollView
-                      horizontal
-                      showsHorizontalScrollIndicator={false}
-                      className="mt-3"
-                    >
-                      <View className="flex-row gap-2">
-                        {reg.fotosUris.map((uri, i) => (
-                          <Pressable
-                            key={`${uri}-${i}`}
-                            onPress={() => setFotoAmpliadaUri(uri)}
-                          >
-                            <Image
-                              source={{ uri }}
-                              className="w-20 h-20 rounded-sm bg-background border border-border"
-                            />
-                          </Pressable>
-                        ))}
-                      </View>
-                    </ScrollView>
-                  )}
-
-                  <View className="flex-row justify-end mt-3 pt-2 border-t border-border">
-                    <Pressable
-                      onPress={() => confirmarExclusao(reg)}
-                      className="flex-row items-center px-2.5 py-1 rounded-sm bg-danger/10"
-                    >
-                      <Trash2 size={13} color="#EF4444" />
-                      <Text className="text-xs font-semibold text-danger ml-1">
-                        Excluir
-                      </Text>
-                    </Pressable>
-                  </View>
-                </View>
+                </FadeInView>
               );
             })}
           </View>
         )}
       </ScrollView>
 
-      {/* Modal Visualização Ampliada da Foto */}
       <Modal
         visible={fotoAmpliadaUri !== null}
         transparent
         animationType="fade"
+        statusBarTranslucent
         onRequestClose={() => setFotoAmpliadaUri(null)}
       >
-        <View className="flex-1 bg-black/90 items-center justify-center p-4">
+        <View style={styles.photoModal}>
           <Pressable
             onPress={() => setFotoAmpliadaUri(null)}
-            className="absolute top-12 right-5 z-10 w-10 h-10 rounded-full bg-white/20 items-center justify-center"
+            style={styles.closePhotoBtn}
           >
             <X size={22} color="#FFFFFF" />
           </Pressable>
-
           {fotoAmpliadaUri && (
             <Image
               source={{ uri: fotoAmpliadaUri }}
               resizeMode="contain"
-              className="w-full h-4/5"
+              style={{ width: "100%", height: "80%" }}
             />
           )}
         </View>
@@ -384,3 +542,174 @@ export default function ManutencoesHistoricoScreen() {
     </SafeAreaView>
   );
 }
+
+const styles = StyleSheet.create({
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+  },
+  headerIconBtn: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  headerTitle: {
+    fontSize: 17.5,
+    fontWeight: "700",
+  },
+  headerSub: {
+    fontSize: 12,
+    fontWeight: "500",
+  },
+  addBtn: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  kpiRow: {
+    flexDirection: "row",
+    gap: 10,
+    marginBottom: 12,
+  },
+  kpiCard: {
+    flex: 1,
+    borderRadius: 18,
+    borderWidth: 1,
+    padding: 15,
+  },
+  kpiLabel: {
+    fontSize: 11,
+    fontWeight: "700",
+    textTransform: "uppercase",
+    letterSpacing: 0.4,
+  },
+  kpiVal: {
+    fontSize: 18,
+    fontWeight: "800",
+    marginTop: 5,
+    fontVariant: ["tabular-nums"],
+  },
+  kpiSub: {
+    fontSize: 12,
+    marginTop: 2,
+  },
+  pdfBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    height: 50,
+    borderRadius: 999,
+    gap: 8,
+    marginBottom: 18,
+  },
+  pdfBtnText: {
+    fontSize: 14.5,
+    fontWeight: "700",
+  },
+  emptyCard: {
+    borderRadius: 22,
+    borderWidth: 1,
+    borderStyle: "dashed",
+    padding: 30,
+    alignItems: "center",
+  },
+  emptyTitle: {
+    fontSize: 18,
+    fontWeight: "700",
+    marginTop: 12,
+    textAlign: "center",
+  },
+  emptySub: {
+    fontSize: 14,
+    lineHeight: 21,
+    textAlign: "center",
+    marginTop: 6,
+    marginBottom: 20,
+  },
+  emptyBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 22,
+    paddingVertical: 13,
+    borderRadius: 999,
+  },
+  card: {
+    borderRadius: 20,
+    borderWidth: 1,
+    padding: 16,
+  },
+  meta: {
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  titulo: {
+    fontSize: 16,
+    fontWeight: "700",
+    marginTop: 3,
+  },
+  oficina: {
+    fontSize: 12.5,
+  },
+  valor: {
+    fontSize: 17,
+    fontWeight: "800",
+    fontVariant: ["tabular-nums"],
+  },
+  obs: {
+    fontSize: 13,
+    fontStyle: "italic",
+    padding: 11,
+    borderRadius: 11,
+    marginTop: 10,
+  },
+  thumb: {
+    width: 80,
+    height: 80,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  footer: {
+    flexDirection: "row",
+    justifyContent: "flex-end",
+    marginTop: 12,
+    paddingTop: 10,
+    borderTopWidth: 1,
+  },
+  delBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 9,
+  },
+  photoModal: {
+    flex: 1,
+    backgroundColor: "rgba(0, 0, 0, 0.92)",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 16,
+  },
+  closePhotoBtn: {
+    position: "absolute",
+    top: 48,
+    right: 20,
+    zIndex: 10,
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: "rgba(255, 255, 255, 0.2)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+});

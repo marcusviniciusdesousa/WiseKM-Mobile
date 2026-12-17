@@ -1,37 +1,40 @@
 import { useFocusEffect, useRouter } from "expo-router";
 import {
-    ArrowLeft,
-    CheckCircle2,
-    Database,
-    Download,
-    FileArchive,
-    FolderDown,
-    HardDrive,
-    RefreshCw,
-    ShieldCheck,
-    Upload,
+  ArrowLeft,
+  CheckCircle2,
+  Database,
+  Download,
+  FileArchive,
+  FolderDown,
+  HardDrive,
+  RefreshCw,
+  ShieldCheck,
+  Upload,
 } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import {
-    ActivityIndicator,
-    Alert,
-    Modal,
-    Platform,
-    Pressable,
-    ScrollView,
-    Text,
-    View,
+  ActivityIndicator,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { FadeInView, ScalePressable } from "../../components/Motion";
+import { useToast } from "../../components/ToastProvider";
+import { useTheme } from "../../contexts/ThemeContext";
 import { useVeiculo } from "../../contexts/VeiculoContext";
 import {
-    aplicarRestauracaoBackup,
-    exportarBackupCompleto,
-    obterResumoDadosLocais,
-    PacoteBackupWiseKM,
-    ResumoDadosLocais,
-    salvarBackupNaPastaDoDispositivo,
-    selecionarELerArquivoBackup,
+  aplicarRestauracaoBackup,
+  exportarBackupCompleto,
+  obterResumoDadosLocais,
+  PacoteBackupWiseKM,
+  ResumoDadosLocais,
+  salvarBackupNaPastaDoDispositivo,
+  selecionarELerArquivoBackup,
 } from "../../services/backupService";
 
 function formatarDataHoraBR(ts: number): string {
@@ -46,6 +49,8 @@ function formatarDataHoraBR(ts: number): string {
 
 export default function BackupConfiguracoesScreen() {
   const router = useRouter();
+  const { colors, isDark } = useTheme();
+  const { toast } = useToast();
   const { recarregarVeiculos } = useVeiculo();
 
   const [resumoLocal, setResumoLocal] = useState<ResumoDadosLocais>({
@@ -82,7 +87,7 @@ export default function BackupConfiguracoesScreen() {
       await exportarBackupCompleto();
     } catch (err) {
       console.error("Erro ao exportar backup:", err);
-      Alert.alert(
+      toast.erro(
         "Erro ao exportar",
         "Não foi possível gerar o arquivo de backup neste dispositivo."
       );
@@ -97,14 +102,14 @@ export default function BackupConfiguracoesScreen() {
     try {
       const pacote = await salvarBackupNaPastaDoDispositivo();
       if (pacote) {
-        Alert.alert(
+        toast.sucesso(
           "Backup salvo na pasta!",
-          `Arquivo salvo com ${pacote.estatisticas.veiculos} veículo(s), ${pacote.estatisticas.manutencoes} manutenção(ões) e ${pacote.estatisticas.fotosAnexadas} foto(s).`
+          `${pacote.estatisticas.veiculos} veículo(s) e ${pacote.estatisticas.manutencoes} manutenção(ões) exportados.`
         );
       }
     } catch (err) {
       console.error("Erro ao salvar na pasta:", err);
-      Alert.alert(
+      toast.erro(
         "Erro ao salvar",
         "Não foi possível gravar o backup na pasta escolhida."
       );
@@ -126,7 +131,7 @@ export default function BackupConfiguracoesScreen() {
         err instanceof Error
           ? err.message
           : "Falha ao ler o arquivo selecionado.";
-      Alert.alert("Arquivo inválido", msg);
+      toast.erro("Arquivo inválido", msg);
     } finally {
       setLendoArquivo(false);
     }
@@ -141,13 +146,13 @@ export default function BackupConfiguracoesScreen() {
       await recarregarVeiculos();
       await carregarResumo();
 
-      Alert.alert(
+      toast.sucesso(
         "Restauração concluída",
-        "Todos os veículos, peças, históricos e comprovantes foram restaurados com sucesso!"
+        "Veículos, históricos e comprovantes restaurados!"
       );
     } catch (err) {
       console.error("Erro ao restaurar backup:", err);
-      Alert.alert(
+      toast.erro(
         "Erro na restauração",
         "Ocorreu uma falha ao gravar os dados restaurados."
       );
@@ -157,311 +162,456 @@ export default function BackupConfiguracoesScreen() {
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-background">
-      {/* Header */}
-      <View className="flex-row items-center justify-between px-4 py-3 bg-surface border-b border-border">
-        <Pressable
+    <SafeAreaView
+      edges={["top", "bottom"]}
+      style={{ flex: 1, backgroundColor: colors.background }}
+    >
+      <View
+        style={[
+          styles.header,
+          {
+            backgroundColor: colors.surface,
+            borderBottomColor: colors.border,
+          },
+        ]}
+      >
+        <ScalePressable
           onPress={() => router.back()}
-          className="w-10 h-10 rounded-full items-center justify-center bg-background"
+          accessibilityLabel="Voltar"
+          style={[
+            styles.headerIconBtn,
+            {
+              backgroundColor: colors.surfaceAlt,
+              borderColor: colors.border,
+            },
+          ]}
         >
-          <ArrowLeft size={20} color="#0F172A" />
-        </Pressable>
-        <View className="items-center">
-          <Text className="text-heading-2 text-text-high">
+          <ArrowLeft size={20} color={colors.textHigh} />
+        </ScalePressable>
+        <View style={{ alignItems: "center" }}>
+          <Text style={[styles.headerTitle, { color: colors.textHigh }]}>
             Backup & Dados Locais
           </Text>
-          <Text className="text-xs text-text-low">WiseKM Mobile 2.0</Text>
+          <Text style={[styles.headerSub, { color: colors.textLow }]}>
+            WiseKM Mobile 2.1
+          </Text>
         </View>
-        <View className="w-10" />
+        <View style={{ width: 42 }} />
       </View>
 
       <ScrollView
-        className="flex-1 px-4 pt-4"
-        contentContainerStyle={{ paddingBottom: 40 }}
+        style={{ flex: 1 }}
+        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 40 }}
+        showsVerticalScrollIndicator={false}
       >
-        {/* Banner Offline-First */}
-        <View className="bg-primary-10 border border-primary/30 rounded-md p-4 mb-4 flex-row items-start">
-          <ShieldCheck size={22} color="#0EA5E9" />
-          <View className="ml-3 flex-1">
-            <Text className="text-caption font-bold text-text-high">
-              Armazenamento 100% Local & Privado
-            </Text>
-            <Text className="text-xs text-text-low mt-0.5">
-              Seus veículos, custos e fotos ficam salvos exclusivamente neste aparelho. Exporte um backup antes de trocar de celular ou formatar.
-            </Text>
-          </View>
-        </View>
-
-        {/* Inventário do Banco Local */}
-        <Text className="text-caption font-semibold text-text-high mb-2">
-          Inventário Atual no Dispositivo
-        </Text>
-        <View className="bg-surface border border-border rounded-md p-4 mb-5">
-          <View className="flex-row flex-wrap gap-y-3">
-            <View className="w-1/3">
-              <Text className="text-[11px] text-text-low">Veículos</Text>
-              <Text className="text-heading-2 text-text-high">
-                {resumoLocal.veiculos}
-              </Text>
-            </View>
-            <View className="w-1/3">
-              <Text className="text-[11px] text-text-low">Peças/Custos</Text>
-              <Text className="text-heading-2 text-text-high">
-                {resumoLocal.itensCusto}
-              </Text>
-            </View>
-            <View className="w-1/3">
-              <Text className="text-[11px] text-text-low">Manutenções</Text>
-              <Text className="text-heading-2 text-text-high">
-                {resumoLocal.manutencoes}
-              </Text>
-            </View>
-            <View className="w-1/3">
-              <Text className="text-[11px] text-text-low">Diário KM</Text>
-              <Text className="text-heading-2 text-text-high">
-                {resumoLocal.registrosDiario}
-              </Text>
-            </View>
-            <View className="w-1/3">
-              <Text className="text-[11px] text-text-low">Cofrinho</Text>
-              <Text className="text-heading-2 text-text-high">
-                {resumoLocal.movimentacoesCofrinho}
-              </Text>
-            </View>
-            <View className="w-1/3">
-              <Text className="text-[11px] text-text-low">Fotos Salvas</Text>
-              <Text className="text-heading-2 text-primary">
-                {resumoLocal.fotosArmazenadas}
-              </Text>
-            </View>
-          </View>
-        </View>
-
-        {/* Card Exportar Backup */}
-        <View className="bg-surface border border-border rounded-md p-5 mb-4">
-          <View className="flex-row items-center mb-2">
-            <View className="w-10 h-10 rounded-full bg-primary-10 items-center justify-center mr-3">
-              <Upload size={20} color="#0EA5E9" />
-            </View>
-            <View className="flex-1">
-              <Text className="text-base font-bold text-text-high">
-                Exportar Backup Completo
-              </Text>
-              <Text className="text-xs text-text-low">
-                Gera um arquivo (.wisekm.json) com banco e fotos
-              </Text>
-            </View>
-          </View>
-
-          <Text className="text-xs text-text-low mb-4">
-            Salve diretamente na pasta Downloads do celular ou envie para o Google Drive, WhatsApp ou e-mail.
-          </Text>
-
-          <View className="gap-2.5">
-            {Platform.OS === "android" && (
-              <Pressable
-                onPress={handleSalvarNaPasta}
-                disabled={salvandoPasta}
-                className="bg-primary py-3.5 px-5 rounded-full flex-row items-center justify-center"
-              >
-                {salvandoPasta ? (
-                  <ActivityIndicator size="small" color="#FFFFFF" />
-                ) : (
-                  <FolderDown size={18} color="#FFFFFF" />
-                )}
-                <Text className="text-caption font-bold text-white ml-2">
-                  {salvandoPasta
-                    ? "Salvando na Pasta..."
-                    : "Salvar na Pasta do Celular (Downloads)"}
-                </Text>
-              </Pressable>
-            )}
-
-            <Pressable
-              onPress={handleExportarCompartilhar}
-              disabled={exportando}
-              className={`py-3.5 px-5 rounded-full flex-row items-center justify-center ${
-                Platform.OS === "android"
-                  ? "bg-primary-10 border border-primary/30"
-                  : "bg-primary"
-              }`}
-            >
-              {exportando ? (
-                <ActivityIndicator
-                  size="small"
-                  color={Platform.OS === "android" ? "#0EA5E9" : "#FFFFFF"}
-                />
-              ) : (
-                <FileArchive
-                  size={18}
-                  color={Platform.OS === "android" ? "#0EA5E9" : "#FFFFFF"}
-                />
-              )}
-              <Text
-                className={`text-caption font-bold ml-2 ${
-                  Platform.OS === "android" ? "text-primary" : "text-white"
-                }`}
-              >
-                {exportando
-                  ? "Empacotando Dados e Fotos..."
-                  : "Compartilhar (Google Drive / WhatsApp)"}
-              </Text>
-            </Pressable>
-          </View>
-        </View>
-
-        {/* Card Restaurar Backup */}
-        <View className="bg-surface border border-border rounded-md p-5 mb-5">
-          <View className="flex-row items-center mb-2">
-            <View className="w-10 h-10 rounded-full bg-success/10 items-center justify-center mr-3">
-              <Download size={20} color="#22C55E" />
-            </View>
-            <View className="flex-1">
-              <Text className="text-base font-bold text-text-high">
-                Restaurar Backup
-              </Text>
-              <Text className="text-xs text-text-low">
-                Importa veículos, históricos e comprovantes
-              </Text>
-            </View>
-          </View>
-
-          <Text className="text-xs text-text-low mb-4">
-            Selecione um arquivo `.wisekm.json` ou `.wisekm` salvo no celular ou no Google Drive.
-          </Text>
-
-          <Pressable
-            onPress={handleEscolherArquivoRestauracao}
-            disabled={lendoArquivo}
-            className="bg-background border border-border py-3.5 px-5 rounded-full flex-row items-center justify-center"
+        <FadeInView delay={20}>
+          <View
+            style={[
+              styles.banner,
+              {
+                backgroundColor: colors.primarySoft,
+                borderColor: colors.primary,
+              },
+            ]}
           >
-            {lendoArquivo ? (
-              <ActivityIndicator size="small" color="#0F172A" />
-            ) : (
-              <Database size={18} color="#0F172A" />
-            )}
-            <Text className="text-caption font-bold text-text-high ml-2">
-              {lendoArquivo
-                ? "Lendo Arquivo..."
-                : "Selecionar Arquivo de Backup"}
-            </Text>
-          </Pressable>
-        </View>
+            <ShieldCheck size={22} color={colors.primary} />
+            <View style={{ marginLeft: 12, flex: 1 }}>
+              <Text style={[styles.bannerTitle, { color: colors.textHigh }]}>
+                Armazenamento 100% Local & Privado
+              </Text>
+              <Text style={[styles.bannerSub, { color: colors.textLow }]}>
+                Seus veículos, custos e fotos ficam salvos apenas neste aparelho. Exporte um backup antes de trocar de celular ou formatar.
+              </Text>
+            </View>
+          </View>
+        </FadeInView>
 
-        {/* Informações Técnicas */}
-        <View className="bg-surface border border-border rounded-md p-4 gap-2">
-          <View className="flex-row items-center">
-            <HardDrive size={15} color="#64748B" />
-            <Text className="text-xs font-semibold text-text-high ml-2">
-              Especificações do Sistema
+        <FadeInView delay={60}>
+          <Text style={[styles.sectionLabel, { color: colors.textLow }]}>
+            Inventário Atual no Dispositivo
+          </Text>
+          <View
+            style={[
+              styles.card,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.border,
+              },
+            ]}
+          >
+            <View style={styles.grid}>
+              {[
+                { label: "Veículos", val: resumoLocal.veiculos },
+                { label: "Peças/Custos", val: resumoLocal.itensCusto },
+                { label: "Manutenções", val: resumoLocal.manutencoes },
+                { label: "Diário KM", val: resumoLocal.registrosDiario },
+                { label: "Cofrinho", val: resumoLocal.movimentacoesCofrinho },
+                {
+                  label: "Fotos Salvas",
+                  val: resumoLocal.fotosArmazenadas,
+                  destaque: true,
+                },
+              ].map((item) => (
+                <View key={item.label} style={{ width: "33.33%", marginBottom: 12 }}>
+                  <Text style={{ fontSize: 12, color: colors.textLow }}>
+                    {item.label}
+                  </Text>
+                  <Text
+                    style={{
+                      fontSize: 19,
+                      fontWeight: "800",
+                      color: item.destaque ? colors.primary : colors.textHigh,
+                      marginTop: 2,
+                      fontVariant: ["tabular-nums"],
+                    }}
+                  >
+                    {item.val}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          </View>
+        </FadeInView>
+
+        <FadeInView delay={100}>
+          <View
+            style={[
+              styles.card,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.border,
+              },
+            ]}
+          >
+            <View style={styles.cardHeaderRow}>
+              <View
+                style={[
+                  styles.iconBadge,
+                  { backgroundColor: colors.primarySoft },
+                ]}
+              >
+                <Upload size={20} color={colors.primary} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.cardTitle, { color: colors.textHigh }]}>
+                  Exportar Backup Completo
+                </Text>
+                <Text style={[styles.cardSub, { color: colors.textLow }]}>
+                  Arquivo (.wisekm.json) com banco e fotos
+                </Text>
+              </View>
+            </View>
+
+            <Text style={[styles.bodyText, { color: colors.textLow }]}>
+              Salve diretamente na pasta Downloads do celular ou compartilhe pelo Google Drive, WhatsApp ou e-mail.
+            </Text>
+
+            <View style={{ gap: 10 }}>
+              {Platform.OS === "android" && (
+                <ScalePressable
+                  onPress={handleSalvarNaPasta}
+                  disabled={salvandoPasta}
+                  style={[
+                    styles.pillBtn,
+                    { backgroundColor: colors.primary },
+                  ]}
+                >
+                  {salvandoPasta ? (
+                    <ActivityIndicator
+                      size="small"
+                      color={isDark ? "#090D16" : "#FFFFFF"}
+                    />
+                  ) : (
+                    <FolderDown
+                      size={18}
+                      color={isDark ? "#090D16" : "#FFFFFF"}
+                    />
+                  )}
+                  <Text
+                    style={[
+                      styles.pillText,
+                      { color: isDark ? "#090D16" : "#FFFFFF" },
+                    ]}
+                  >
+                    {salvandoPasta
+                      ? "Salvando na Pasta..."
+                      : "Salvar em Downloads"}
+                  </Text>
+                </ScalePressable>
+              )}
+
+              <ScalePressable
+                onPress={handleExportarCompartilhar}
+                disabled={exportando}
+                style={[
+                  styles.pillBtn,
+                  Platform.OS === "android"
+                    ? {
+                        backgroundColor: colors.surfaceAlt,
+                        borderColor: colors.primary,
+                        borderWidth: 1,
+                      }
+                    : { backgroundColor: colors.primary },
+                ]}
+              >
+                {exportando ? (
+                  <ActivityIndicator
+                    size="small"
+                    color={
+                      Platform.OS === "android"
+                        ? colors.primary
+                        : isDark
+                        ? "#090D16"
+                        : "#FFFFFF"
+                    }
+                  />
+                ) : (
+                  <FileArchive
+                    size={18}
+                    color={
+                      Platform.OS === "android"
+                        ? colors.primary
+                        : isDark
+                        ? "#090D16"
+                        : "#FFFFFF"
+                    }
+                  />
+                )}
+                <Text
+                  style={[
+                    styles.pillText,
+                    {
+                      color:
+                        Platform.OS === "android"
+                          ? colors.primary
+                          : isDark
+                          ? "#090D16"
+                          : "#FFFFFF",
+                    },
+                  ]}
+                >
+                  {exportando
+                    ? "Empacotando..."
+                    : "Compartilhar (Drive / WhatsApp)"}
+                </Text>
+              </ScalePressable>
+            </View>
+          </View>
+        </FadeInView>
+
+        <FadeInView delay={140}>
+          <View
+            style={[
+              styles.card,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.border,
+              },
+            ]}
+          >
+            <View style={styles.cardHeaderRow}>
+              <View
+                style={[
+                  styles.iconBadge,
+                  { backgroundColor: colors.successSoft },
+                ]}
+              >
+                <Download size={20} color={colors.success} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.cardTitle, { color: colors.textHigh }]}>
+                  Restaurar Backup
+                </Text>
+                <Text style={[styles.cardSub, { color: colors.textLow }]}>
+                  Importa veículos, históricos e comprovantes
+                </Text>
+              </View>
+            </View>
+
+            <Text style={[styles.bodyText, { color: colors.textLow }]}>
+              Selecione um arquivo .wisekm.json ou .wisekm salvo no celular ou no Google Drive.
+            </Text>
+
+            <ScalePressable
+              onPress={handleEscolherArquivoRestauracao}
+              disabled={lendoArquivo}
+              style={[
+                styles.pillBtn,
+                {
+                  backgroundColor: colors.surfaceAlt,
+                  borderColor: colors.border,
+                  borderWidth: 1,
+                },
+              ]}
+            >
+              {lendoArquivo ? (
+                <ActivityIndicator size="small" color={colors.textHigh} />
+              ) : (
+                <Database size={18} color={colors.textHigh} />
+              )}
+              <Text style={[styles.pillText, { color: colors.textHigh }]}>
+                {lendoArquivo
+                  ? "Lendo Arquivo..."
+                  : "Selecionar Arquivo de Backup"}
+              </Text>
+            </ScalePressable>
+          </View>
+        </FadeInView>
+
+        <FadeInView delay={180}>
+          <View
+            style={[
+              styles.infoCard,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.border,
+              },
+            ]}
+          >
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+              <HardDrive size={16} color={colors.textLow} />
+              <Text style={{ fontSize: 13.5, fontWeight: "700", color: colors.textHigh }}>
+                Especificações do Sistema
+              </Text>
+            </View>
+            <Text style={{ fontSize: 13, color: colors.textLow }}>
+              • Motor de Persistência: SQLite Local (Drizzle ORM) + FileSystem
+            </Text>
+            <Text style={{ fontSize: 13, color: colors.textLow }}>
+              • Tabela FIPE: Consulta online com cache local offline automático
+            </Text>
+            <Text style={{ fontSize: 13, color: colors.textLow }}>
+              • Versão do Schema de Backup: v2.1.0
             </Text>
           </View>
-          <Text className="text-xs text-text-low">
-            • Motor de Persistência: SQLite Local (Drizzle ORM) + FileSystem
-          </Text>
-          <Text className="text-xs text-text-low">
-            • Tabela FIPE: Consulta online com cache local offline automático
-          </Text>
-          <Text className="text-xs text-text-low">
-            • Versão do Schema de Backup: v2.0.0
-          </Text>
-        </View>
+        </FadeInView>
       </ScrollView>
 
-      {/* Modal de Confirmação da Restauração */}
       <Modal
         visible={pacoteParaRestaurar !== null}
         transparent
         animationType="fade"
+        statusBarTranslucent
         onRequestClose={() => {
-          if (!restaurando) {
-            setPacoteParaRestaurar(null);
-          }
+          if (!restaurando) setPacoteParaRestaurar(null);
         }}
       >
-        <View className="flex-1 bg-black/50 justify-center px-5">
-          <View className="bg-surface rounded-md p-5">
-            <View className="flex-row items-center mb-2">
-              <CheckCircle2 size={22} color="#22C55E" />
-              <Text className="text-heading-2 text-text-high ml-2">
-                Backup Validado
-              </Text>
+        <View style={styles.modalRoot}>
+          <Pressable
+            style={styles.modalBackdrop}
+            onPress={() => {
+              if (!restaurando) setPacoteParaRestaurar(null);
+            }}
+          />
+          <View
+            style={[
+              styles.modalCard,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.border,
+              },
+            ]}
+          >
+            <View
+              style={[
+                styles.modalIconBadge,
+                { backgroundColor: colors.successSoft },
+              ]}
+            >
+              <CheckCircle2 size={24} color={colors.success} />
             </View>
+
+            <Text style={[styles.modalTitle, { color: colors.textHigh }]}>
+              Backup Validado
+            </Text>
 
             {pacoteParaRestaurar && (
               <>
-                <Text className="text-xs text-text-low mb-3">
+                <Text style={[styles.modalSub, { color: colors.textLow }]}>
                   Gerado em {formatarDataHoraBR(pacoteParaRestaurar.geradoEm)} •
                   Versão {pacoteParaRestaurar.versao}
                 </Text>
 
-                <View className="bg-background border border-border rounded-sm p-3 mb-4 gap-1">
-                  <Text className="text-xs text-text-high">
-                    • Veículos:{" "}
-                    <Text className="font-bold">
-                      {pacoteParaRestaurar.estatisticas.veiculos}
-                    </Text>
+                <View
+                  style={[
+                    styles.resumoBox,
+                    {
+                      backgroundColor: colors.surfaceAlt,
+                      borderColor: colors.border,
+                    },
+                  ]}
+                >
+                  <Text style={{ fontSize: 13.5, color: colors.textHigh }}>
+                    • Veículos: <Text style={{ fontWeight: "700" }}>{pacoteParaRestaurar.estatisticas.veiculos}</Text>
                   </Text>
-                  <Text className="text-xs text-text-high">
-                    • Peças e Custos:{" "}
-                    <Text className="font-bold">
-                      {pacoteParaRestaurar.estatisticas.itensCusto}
-                    </Text>
+                  <Text style={{ fontSize: 13.5, color: colors.textHigh }}>
+                    • Peças e Custos: <Text style={{ fontWeight: "700" }}>{pacoteParaRestaurar.estatisticas.itensCusto}</Text>
                   </Text>
-                  <Text className="text-xs text-text-high">
-                    • Manutenções:{" "}
-                    <Text className="font-bold">
-                      {pacoteParaRestaurar.estatisticas.manutencoes}
-                    </Text>
+                  <Text style={{ fontSize: 13.5, color: colors.textHigh }}>
+                    • Manutenções: <Text style={{ fontWeight: "700" }}>{pacoteParaRestaurar.estatisticas.manutencoes}</Text>
                   </Text>
-                  <Text className="text-xs text-text-high">
-                    • Registros do Diário:{" "}
-                    <Text className="font-bold">
-                      {pacoteParaRestaurar.estatisticas.registrosDiario}
-                    </Text>
+                  <Text style={{ fontSize: 13.5, color: colors.textHigh }}>
+                    • Registros do Diário: <Text style={{ fontWeight: "700" }}>{pacoteParaRestaurar.estatisticas.registrosDiario}</Text>
                   </Text>
-                  <Text className="text-xs text-text-high">
-                    • Fotos Anexadas:{" "}
-                    <Text className="font-bold">
-                      {pacoteParaRestaurar.estatisticas.fotosAnexadas}
-                    </Text>
+                  <Text style={{ fontSize: 13.5, color: colors.textHigh }}>
+                    • Fotos Anexadas: <Text style={{ fontWeight: "700" }}>{pacoteParaRestaurar.estatisticas.fotosAnexadas}</Text>
                   </Text>
                 </View>
 
-                <Text className="text-xs text-text-low mb-4">
-                  Como deseja aplicar este backup neste dispositivo?
-                </Text>
-
-                <View className="gap-2.5">
-                  <Pressable
+                <View style={{ gap: 10 }}>
+                  <ScalePressable
                     onPress={() => executarRestauracao(true)}
                     disabled={restaurando}
-                    className="bg-primary py-3.5 rounded-full flex-row items-center justify-center"
+                    style={[
+                      styles.pillBtn,
+                      { backgroundColor: colors.primary },
+                    ]}
                   >
-                    <RefreshCw size={15} color="#FFFFFF" />
-                    <Text className="text-xs font-bold text-white ml-1.5">
+                    <RefreshCw
+                      size={16}
+                      color={isDark ? "#090D16" : "#FFFFFF"}
+                    />
+                    <Text
+                      style={[
+                        styles.pillText,
+                        { color: isDark ? "#090D16" : "#FFFFFF" },
+                      ]}
+                    >
                       {restaurando
                         ? "Restaurando..."
-                        : "Substituir Tudo (Restauração Limpa)"}
+                        : "Substituir Tudo (Limpa)"}
                     </Text>
-                  </Pressable>
+                  </ScalePressable>
 
-                  <Pressable
+                  <ScalePressable
                     onPress={() => executarRestauracao(false)}
                     disabled={restaurando}
-                    className="bg-primary-10 border border-primary/30 py-3.5 rounded-full items-center"
+                    style={[
+                      styles.pillBtn,
+                      {
+                        backgroundColor: colors.primarySoft,
+                        borderColor: colors.primary,
+                        borderWidth: 1,
+                      },
+                    ]}
                   >
-                    <Text className="text-xs font-bold text-primary">
+                    <Text style={[styles.pillText, { color: colors.primary }]}>
                       Mesclar com os Dados Atuais
                     </Text>
-                  </Pressable>
+                  </ScalePressable>
 
                   <Pressable
                     onPress={() => setPacoteParaRestaurar(null)}
                     disabled={restaurando}
-                    className="py-2.5 rounded-full items-center"
+                    style={{ alignItems: "center", paddingVertical: 10 }}
                   >
-                    <Text className="text-xs font-semibold text-text-low">
+                    <Text
+                      style={{
+                        fontSize: 14,
+                        fontWeight: "600",
+                        color: colors.textLow,
+                      }}
+                    >
                       Cancelar
                     </Text>
                   </Pressable>
@@ -474,3 +624,151 @@ export default function BackupConfiguracoesScreen() {
     </SafeAreaView>
   );
 }
+
+const styles = StyleSheet.create({
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+  },
+  headerIconBtn: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  headerTitle: {
+    fontSize: 17.5,
+    fontWeight: "700",
+  },
+  headerSub: {
+    fontSize: 12,
+    fontWeight: "500",
+  },
+  banner: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    borderRadius: 18,
+    borderWidth: 1,
+    padding: 15,
+    marginBottom: 20,
+  },
+  bannerTitle: {
+    fontSize: 14.5,
+    fontWeight: "700",
+  },
+  bannerSub: {
+    fontSize: 13,
+    lineHeight: 18,
+    marginTop: 3,
+  },
+  sectionLabel: {
+    fontSize: 12,
+    fontWeight: "700",
+    letterSpacing: 0.9,
+    textTransform: "uppercase",
+    marginBottom: 10,
+    paddingHorizontal: 2,
+  },
+  card: {
+    borderRadius: 20,
+    borderWidth: 1,
+    padding: 18,
+    marginBottom: 16,
+  },
+  grid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+  },
+  cardHeaderRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 10,
+  },
+  iconBadge: {
+    width: 44,
+    height: 44,
+    borderRadius: 13,
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: 12,
+  },
+  cardTitle: {
+    fontSize: 16,
+    fontWeight: "700",
+  },
+  cardSub: {
+    fontSize: 12.5,
+    marginTop: 1,
+  },
+  bodyText: {
+    fontSize: 13.5,
+    lineHeight: 20,
+    marginBottom: 15,
+  },
+  pillBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    height: 48,
+    borderRadius: 999,
+    gap: 8,
+  },
+  pillText: {
+    fontSize: 14,
+    fontWeight: "700",
+  },
+  infoCard: {
+    borderRadius: 18,
+    borderWidth: 1,
+    padding: 16,
+    gap: 6,
+  },
+  modalRoot: {
+    flex: 1,
+    justifyContent: "center",
+    paddingHorizontal: 20,
+  },
+  modalBackdrop: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: "rgba(2, 6, 23, 0.68)",
+  },
+  modalCard: {
+    borderRadius: 24,
+    borderWidth: 1,
+    padding: 24,
+  },
+  modalIconBadge: {
+    width: 50,
+    height: 50,
+    borderRadius: 16,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 14,
+  },
+  modalTitle: {
+    fontSize: 20,
+    fontWeight: "700",
+  },
+  modalSub: {
+    fontSize: 13,
+    marginTop: 4,
+    marginBottom: 14,
+  },
+  resumoBox: {
+    borderRadius: 14,
+    borderWidth: 1,
+    padding: 14,
+    gap: 5,
+    marginBottom: 18,
+  },
+});

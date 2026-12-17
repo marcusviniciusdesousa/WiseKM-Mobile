@@ -1,3 +1,31 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+:root {
+  --color-background: 241 245 249;     /* #F1F5F9 - Fundo suave sem ofuscar */
+  --color-surface: 255 255 255;        /* #FFFFFF - Cartões limpos */
+  --color-surface-alt: 248 250 252;    /* #F8FAFC - Campos e blocos internos */
+  --color-border: 226 232 240;         /* #E2E8F0 */
+  --color-text-high: 15 23 42;         /* #0F172A - Alto contraste */
+  --color-text-low: 71 85 105;         /* #475569 - Legibilidade reforçada */
+  --color-primary: 2 132 199;          /* #0284C7 - Sky 600 */
+  --color-primary-10: 224 242 254;     /* #E0F2FE - Sky 100 */
+  --color-success: 22 163 74;          /* #16A34A */
+  --color-warning: 217 119 6;          /* #D97706 */
+  --color-danger: 220 38 38;           /* #DC2626 */
+}
+
+.dark {
+  --color-background: 9 13 22;         /* #090D16 - Fundo escuro profundo */
+  --color-surface: 17 24 39;           /* #111827 - Cartões elevados */
+  --color-surface-alt: 30 41 59;       /* #1E293B - Inputs e destaques */
+  --color-border: 51 65 85;            /* #334155 */
+  --color-text-high: 248 250 252;      /* #F8FAFC */
+  --color-text-low: 148 163 184;       /* #94A3B8 */
+  --color-primary: 56 189 248;         /* #38BDF8 - Sky 400 */
+  --color-primary-10: 14 116 144;      /* #0E7490 */
+  --color-success: 74 222 128;         /* #4ADE80 */
+  --color-warning: 251 191 36;         /* #FBBF24 */
+  --color-danger: 248 113 113;         /* #F87171 */
+}
