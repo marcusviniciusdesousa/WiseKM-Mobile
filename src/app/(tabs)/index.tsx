@@ -29,6 +29,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { FipeCard } from "../../components/FipeCard";
 import { FadeInView, ScalePressable } from "../../components/Motion";
 import { useToast } from "../../components/ToastProvider";
 import { useTheme } from "../../contexts/ThemeContext";
@@ -329,64 +330,52 @@ export default function DashboardScreen() {
                     { borderTopColor: colors.border },
                   ]}
                 >
-                  <ScalePressable
-                    onPress={abrirModalKm}
-                    style={[
-                      styles.heroMetricTile,
-                      {
-                        backgroundColor: colors.surfaceAlt,
-                        borderColor: colors.border,
-                      },
-                    ]}
-                  >
-                    <View style={styles.metricLabelRow}>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <ScalePressable
+                      onPress={abrirModalKm}
+                      style={[
+                        styles.heroMetricTile,
+                        {
+                          backgroundColor: colors.surfaceAlt,
+                          borderColor: colors.border,
+                        },
+                      ]}
+                    >
+                      <View style={styles.metricLabelRow}>
+                        <Text
+                          numberOfLines={1}
+                          style={[styles.metricLabel, { color: colors.textLow }]}
+                        >
+                          Hodômetro
+                        </Text>
+                        <Gauge size={15} color={colors.primary} />
+                      </View>
                       <Text
-                        style={[styles.metricLabel, { color: colors.textLow }]}
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
+                        style={[styles.metricValue, { color: colors.textHigh }]}
                       >
-                        Hodômetro
+                        {formatarKm(veiculoAtivo.hodometroAtual)}
                       </Text>
-                      <Gauge size={15} color={colors.primary} />
-                    </View>
-                    <Text
-                      style={[styles.metricValue, { color: colors.textHigh }]}
-                    >
-                      {formatarKm(veiculoAtivo.hodometroAtual)}
-                    </Text>
-                    <Text
-                      style={[styles.metricHint, { color: colors.primary }]}
-                    >
-                      Toque para atualizar
-                    </Text>
-                  </ScalePressable>
+                      <Text
+                        numberOfLines={1}
+                        style={[styles.metricHint, { color: colors.primary }]}
+                      >
+                        Toque para atualizar
+                      </Text>
+                    </ScalePressable>
+                  </View>
 
-                  <View
-                    style={[
-                      styles.heroMetricTile,
-                      {
-                        backgroundColor: colors.surfaceAlt,
-                        borderColor: colors.border,
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={[styles.metricLabel, { color: colors.textLow }]}
-                    >
-                      Valor FIPE
-                    </Text>
-                    <Text
-                      style={[styles.metricValue, { color: colors.textHigh }]}
-                    >
-                      {formatarMoeda(veiculoAtivo.valorFipeAtual)}
-                    </Text>
-                    <Text
-                      style={[styles.metricHint, { color: colors.textLow }]}
-                    >
-                      Referência atual
-                    </Text>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <FipeCard
+                      veiculo={veiculoAtivo}
+                      onAtualizado={recarregarVeiculos}
+                    />
                   </View>
                 </View>
               </View>
             </FadeInView>
+
 
             {/* Resumo Financeiro — Grid 2x2 */}
             <FadeInView delay={110}>
@@ -1072,6 +1061,7 @@ const styles = StyleSheet.create({
   },
   heroMetricsRow: {
     flexDirection: "row",
+    alignItems: "stretch",
     gap: 10,
     marginTop: 16,
     paddingTop: 16,
@@ -1079,9 +1069,12 @@ const styles = StyleSheet.create({
   },
   heroMetricTile: {
     flex: 1,
+    width: "100%",
+    minHeight: 94,
     borderRadius: 14,
     borderWidth: 1,
     padding: 13,
+    justifyContent: "space-between",
   },
   metricLabelRow: {
     flexDirection: "row",

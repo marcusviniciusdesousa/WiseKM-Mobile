@@ -1,25 +1,25 @@
 import {
-    AlertTriangle,
-    CheckCircle2,
-    Info,
-    Trash2,
+  AlertTriangle,
+  CheckCircle2,
+  Info,
+  Trash2,
 } from "lucide-react-native";
 import React, {
-    createContext,
-    useCallback,
-    useContext,
-    useRef,
-    useState,
+  createContext,
+  useCallback,
+  useContext,
+  useRef,
+  useState,
 } from "react";
 import {
-    ActivityIndicator,
-    Animated,
-    Easing,
-    Modal,
-    Pressable,
-    StyleSheet,
-    Text,
-    View,
+  ActivityIndicator,
+  Animated,
+  Easing,
+  Modal,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
 } from "react-native";
 import { useTheme } from "../contexts/ThemeContext";
 
@@ -47,6 +47,9 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
   const { colors, isDark } = useTheme();
   const [opcoes, setOpcoes] = useState<OpcoesConfirmacao | null>(null);
   const [executando, setExecutando] = useState(false);
+  const [pressionado, setPressionado] = useState<"cancel" | "confirm" | null>(
+    null
+  );
 
   const backdropOpacity = useRef(new Animated.Value(0)).current;
   const cardScale = useRef(new Animated.Value(0.92)).current;
@@ -81,6 +84,7 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
 
   const fecharComAnimacao = useCallback(
     (aoFechar?: () => void) => {
+      setPressionado(null);
       Animated.parallel([
         Animated.timing(backdropOpacity, {
           toValue: 0,
@@ -105,6 +109,7 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
 
   const confirmar = useCallback(
     (novasOpcoes: OpcoesConfirmacao) => {
+      setPressionado(null);
       setOpcoes(novasOpcoes);
       requestAnimationFrame(() => {
         animarEntrada();
@@ -116,6 +121,7 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
   async function handleConfirmar() {
     if (!opcoes || executando) return;
     setExecutando(true);
+    setPressionado(null);
     try {
       await opcoes.onConfirm();
       fecharComAnimacao();
@@ -240,50 +246,64 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
               <View style={styles.acoesRow}>
                 <Pressable
                   onPress={handleCancelar}
+                  onPressIn={() => setPressionado("cancel")}
+                  onPressOut={() => setPressionado(null)}
                   disabled={executando}
-                  style={({ pressed }) => [
-                    styles.btn,
-                    styles.btnCancelar,
-                    {
-                      backgroundColor: colors.surfaceAlt,
-                      borderColor: colors.border,
-                      opacity: pressed || executando ? 0.7 : 1,
-                    },
-                  ]}
+                  style={styles.btnWrapper}
                 >
-                  <Text
-                    style={[styles.btnTexto, { color: colors.textHigh }]}
+                  <View
+                    style={[
+                      styles.btn,
+                      styles.btnCancelar,
+                      {
+                        backgroundColor: colors.surfaceAlt,
+                        borderColor: colors.border,
+                        opacity:
+                          pressionado === "cancel" || executando ? 0.7 : 1,
+                      },
+                    ]}
                   >
-                    {opcoes.textoCancelar ?? "Cancelar"}
-                  </Text>
+                    <Text
+                      style={[styles.btnTexto, { color: colors.textHigh }]}
+                    >
+                      {opcoes.textoCancelar ?? "Cancelar"}
+                    </Text>
+                  </View>
                 </Pressable>
 
                 <Pressable
                   onPress={handleConfirmar}
+                  onPressIn={() => setPressionado("confirm")}
+                  onPressOut={() => setPressionado(null)}
                   disabled={executando}
-                  style={({ pressed }) => [
-                    styles.btn,
-                    {
-                      backgroundColor: visual.cor,
-                      opacity: pressed || executando ? 0.85 : 1,
-                    },
-                  ]}
+                  style={styles.btnWrapper}
                 >
-                  {executando ? (
-                    <ActivityIndicator
-                      size="small"
-                      color={visual.corTextoBotao}
-                    />
-                  ) : (
-                    <Text
-                      style={[
-                        styles.btnTexto,
-                        { color: visual.corTextoBotao, fontWeight: "700" },
-                      ]}
-                    >
-                      {opcoes.textoConfirmar ?? "Confirmar"}
-                    </Text>
-                  )}
+                  <View
+                    style={[
+                      styles.btn,
+                      {
+                        backgroundColor: visual.cor,
+                        opacity:
+                          pressionado === "confirm" || executando ? 0.85 : 1,
+                      },
+                    ]}
+                  >
+                    {executando ? (
+                      <ActivityIndicator
+                        size="small"
+                        color={visual.corTextoBotao}
+                      />
+                    ) : (
+                      <Text
+                        style={[
+                          styles.btnTexto,
+                          { color: visual.corTextoBotao, fontWeight: "700" },
+                        ]}
+                      >
+                        {opcoes.textoConfirmar ?? "Confirmar"}
+                      </Text>
+                    )}
+                  </View>
                 </Pressable>
               </View>
             </Animated.View>
@@ -357,9 +377,14 @@ const styles = StyleSheet.create({
     gap: 10,
     marginTop: 22,
   },
-  btn: {
+  btnWrapper: {
     flex: 1,
-    height: 48,
+  },
+  btn: {
+    width: "100%",
+    minHeight: 48,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
     borderRadius: 999,
     alignItems: "center",
     justifyContent: "center",
@@ -370,5 +395,6 @@ const styles = StyleSheet.create({
   btnTexto: {
     fontSize: 15,
     fontWeight: "600",
+    textAlign: "center",
   },
 });

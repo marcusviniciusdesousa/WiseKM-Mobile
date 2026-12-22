@@ -1,4 +1,10 @@
-import { integer, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import {
+  integer,
+  real,
+  sqliteTable,
+  text,
+  uniqueIndex,
+} from "drizzle-orm/sqlite-core";
 
 // 1. VEÍCULOS (Garagem Multi-Veículos 1:N)
 export const veiculos = sqliteTable("veiculos", {
@@ -6,7 +12,14 @@ export const veiculos = sqliteTable("veiculos", {
   apelido: text("apelido"),
   tipo: text("tipo").notNull(), // 'CARRO' | 'MOTO' | 'CAMINHAO'
   perfilCusto: text("perfil_custo").notNull(), // 'POPULAR' | 'MEDIO' | 'ALTO_CUSTO' | 'UTILITARIO' | 'PERSONALIZADO'
+  tipoCambio: text("tipo_cambio").notNull().default("MANUAL"), // 'MANUAL' | 'AUTOMATICO' | 'CVT' | 'AUTOMATIZADO'
+  tipoMotorizacao: text("tipo_motorizacao").notNull().default("FLEX"), // 'FLEX' | 'GASOLINA' | 'ETANOL' | 'DIESEL' | 'HIBRIDO' | 'ELETRICO'
   codigoFipe: text("codigo_fipe").notNull(),
+  fipeMarcaCodigo: text("fipe_marca_codigo"),
+  fipeModeloCodigo: text("fipe_modelo_codigo"),
+  fipeAnoCodigo: text("fipe_ano_codigo"),
+  fipeMesReferencia: text("fipe_mes_referencia"),
+  fipeAtualizadoEm: integer("fipe_atualizado_em"),
   marca: text("marca").notNull(),
   modelo: text("modelo").notNull(),
   ano: text("ano").notNull(),
@@ -36,7 +49,7 @@ export const itensCusto = sqliteTable("itens_custo", {
   origemDado: text("origem_dado").notNull(), // 'MANUAL' | 'TEMPLATE' | 'IA'
 });
 
-// 3. MANUTENÇÕES (Histórico Real & Dossiê PDF)
+// 3. MANUTENÇÕES (Histórico Real & PDF de Manutenções)
 export const manutencoes = sqliteTable("manutencoes", {
   id: text("id").primaryKey(),
   veiculoId: text("veiculo_id")
@@ -99,6 +112,29 @@ export const registrosTrabalho = sqliteTable("registros_trabalho", {
   lucroLiquido: real("lucro_liquido").notNull(),
 });
 
+// 7. HISTÓRICO FIPE MENSAL
+export const historicoFipe = sqliteTable(
+  "historico_fipe",
+  {
+    id: text("id").primaryKey(),
+    veiculoId: text("veiculo_id")
+      .notNull()
+      .references(() => veiculos.id, { onDelete: "cascade" }),
+    codigoFipe: text("codigo_fipe").notNull(),
+    mesReferencia: text("mes_referencia").notNull(), // Ex.: "Dezembro/2026"
+    mesChave: text("mes_chave").notNull(), // Ex.: "2026-12" (para ordenação e upsert)
+    valor: real("valor").notNull(),
+    origem: text("origem").notNull().default("API"), // 'API' | 'MANUAL'
+    consultadoEm: integer("consultado_em").notNull(),
+  },
+  (table) => ({
+    veiculoMesUnique: uniqueIndex("idx_historico_fipe_veiculo_mes").on(
+      table.veiculoId,
+      table.mesChave
+    ),
+  })
+);
+
 // Tipos inferidos para uso em todo o app
 export type Veiculo = typeof veiculos.$inferSelect;
 export type NovoVeiculo = typeof veiculos.$inferInsert;
@@ -117,3 +153,6 @@ export type NovaMovimentacaoCofrinho = typeof movimentacoesCofrinho.$inferInsert
 
 export type RegistroTrabalho = typeof registrosTrabalho.$inferSelect;
 export type NovoRegistroTrabalho = typeof registrosTrabalho.$inferInsert;
+
+export type HistoricoFipe = typeof historicoFipe.$inferSelect;
+export type NovoHistoricoFipe = typeof historicoFipe.$inferInsert;

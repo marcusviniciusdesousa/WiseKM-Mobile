@@ -1,12 +1,14 @@
 import React, { useEffect, useRef } from "react";
 import {
-    Animated,
-    Easing,
-    Pressable,
-    PressableProps,
-    StyleProp,
-    ViewStyle,
+  Animated,
+  Easing,
+  Pressable,
+  PressableProps,
+  StyleProp,
+  ViewStyle,
 } from "react-native";
+
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 interface FadeInViewProps {
   children: React.ReactNode;
@@ -90,7 +92,7 @@ export function ScalePressable({
   }
 
   return (
-    <Pressable
+    <AnimatedPressable
       {...rest}
       disabled={disabled}
       onPressIn={(e) => {
@@ -101,10 +103,9 @@ export function ScalePressable({
         animar(1);
         onPressOut?.(e);
       }}
+      style={[style, { transform: [{ scale }] }]}
     >
-      <Animated.View style={[style, { transform: [{ scale }] }]}>
-        {children}
-      </Animated.View>
-    </Pressable>
+      {children}
+    </AnimatedPressable>
   );
 }
